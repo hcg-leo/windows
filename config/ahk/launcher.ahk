@@ -1,5 +1,5 @@
 class Launcher {
-    static apps := [], count := 0, loaded := 0, back := 0, aim := 0, guard := 0, hold := 0, fresh := 0, busy := false, found := [], picked := 1, armed := "", said := "", rows := 6, uses := "HKCU\Software\wm"
+    static apps := [], pages := [], count := 0, loaded := 0, back := 0, aim := 0, guard := 0, hold := 0, fresh := 0, busy := false, found := [], picked := 1, armed := "", said := "", rows := 6, uses := "HKCU\Software\wm"
     static never := "uninstall|\bhelp\b|manual|faqs|release notes|documentation|website|^sample|getting started|user guide|^tools for|reset preferences|module docs"
     static junk := "^(7-zip|access$|altsnap|application verifier|autohotkey|character map|click to do|component services|debuggable|defragment|developer |e-book viewer|edit e-book|get |git |idle|iscsi|librewolf (private|winupdater)|live captions|lrf|magnifier|narrator|nasm|odbc|office language|on-screen|performance monitor|python|recovery|resource monitor|run$|skype|spreadsheet compare|steps recorder|system (configuration|information)|telemetry|usbip|visual studio|vlc .*(skinned|reset)|voice access|windows (app cert|back up|defender|memory|powershell|software|tools)|x64|x86)"
     static width := Px(420), row := Px(30), top := Px(40), quick := "librewolf", pins := ["librewolf", "discord", "terminal", "zed", "obsidian", "file explorer", "settings"]
@@ -20,7 +20,7 @@ class Launcher {
                 Hotkey(key, action)
         Hotkey("^Backspace", (*) => Send("^+{Left}{Delete}"))
         HotIf()
-        this.Load()
+        this.pages := Pages(), this.Load()
     }
 
     static Load() {
@@ -112,6 +112,15 @@ class Launcher {
         return 1
     }
 
+    static Match(page, query) {
+        if (score := this.Score(page.name, query)) > 2
+            return score - 0.5
+        Loop Parse query, " "
+            if !InStr(page.words, " " A_LoopField)
+                return 0
+        return 2.1
+    }
+
     static Find(query) {
         list := "", found := []
         if this.said != ""
@@ -123,13 +132,17 @@ class Launcher {
         for index, app in this.apps
             if score := this.Score(app.name, query)
                 list .= Format("{:.3f}`t{}`n", score * 100000 + Min(app.uses, 900) * 100 - StrLen(app.name) / 10, index)
+        if StrLen(query) > 2
+            for index, page in this.pages
+                if score := this.Match(page, query)
+                    list .= Format("{:.3f}`t{}`n", score * 100000 + Min(page.uses, 900) * 100 - index / 10, -index)
         Loop Parse Sort(RTrim(list, "`n"), "N R"), "`n" {
             if A_LoopField = "" || found.Length = this.rows
                 break
             part := StrSplit(A_LoopField, "`t")
             if found.Length && part[1] < 200000
                 break
-            found.Push(this.apps[part[2]])
+            found.Push(part[2] < 0 ? this.pages[-part[2]] : this.apps[part[2]])
         }
         if !found.Length && A_TickCount - this.loaded > 10000
             SetTimer(ObjBindMethod(this, "Load"), -300)
@@ -138,7 +151,7 @@ class Launcher {
             for name in this.power
                 if InStr(name, query) = 1
                     extra.Push({name: name, power: true})
-        first := extra.Length && !(found.Length && InStr(found[1].name, query) = 1)
+        first := extra.Length && !(found.Length && !found[1].HasProp("page") && InStr(found[1].name, query) = 1)
         extra.Push({name: "search " query, web: query})
         while found.Length + extra.Length > this.rows
             found.Pop()

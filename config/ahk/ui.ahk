@@ -127,3 +127,4 @@ Square(hwnd) => DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 33, 
 #Include study.ahk
 #Include level.ahk
 #Include launcher.ahk
+#Include pages.ahk

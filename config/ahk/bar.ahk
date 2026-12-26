@@ -5,7 +5,7 @@ class Nord {
 
 Px(size) => Round(size * A_ScreenDPI / 115.2)
 
-Cell(text, ink, click := "", back := "", bold := false) => {x: 0, y: 0, w: 0, h: 0, pad: 0, align: 1, text: String(text), ink: ink, click: click, back: back, bold: bold, rule: false, roman: false}
+Cell(text, ink, click := "", back := "") => {x: 0, y: 0, w: 0, h: 0, pad: 0, align: 1, text: String(text), ink: ink, click: click, back: back, rule: 0, roman: 0}
 
 Label(name, value, click, ink := Nord.text) => (item := Cell(name " " value, ink, click), item.parts := [[name " ", Nord.faint], [String(value), ink]], item)
 
@@ -27,7 +27,7 @@ class Canvas {
         this.gui := Gui("-Caption +ToolWindow +AlwaysOnTop -DPIScale +0x02000000 " options)
         this.gui.BackColor := Format("{:06x}", Nord.bg)
         this.hwnd := this.gui.Hwnd, this.passive := InStr(options, "E0x08000000")
-        font := this.plain := this.Font("Geist Mono", 13.2), this.thin := this.Font("Xanh Mono", 16.8, 400, true), this.heavy := this.Font("Xanh Mono", 16.8, 700, true)
+        font := this.plain := this.Font("Geist Mono", 13.2), this.roman := this.Font("Xanh Mono", 12, 700, true)
         this.page := DllCall("CreateCompatibleDC", "ptr", 0, "ptr")
         DllCall("SelectObject", "ptr", this.page, "ptr", font), DllCall("SetBkMode", "ptr", this.page, "int", 1)
         this.brush := DllCall("GetStockObject", "int", 18, "ptr")
@@ -51,7 +51,7 @@ class Canvas {
     Set(items) {
         look := ""
         for item in items
-            look .= item.x "," item.y "," item.w "," item.text "," item.ink "," item.back "," item.bold "`n"
+            look .= item.x "," item.y "," item.w "," item.text "," item.ink "," item.back "`n"
         this.items := items, hover := this.At(this.mouse)
         if look != this.shown || hover != this.hover
             this.shown := look, this.hover := hover, this.Draw()
@@ -65,7 +65,7 @@ class Canvas {
             this.Put(index, item)
         for item in this.items
             if item.rule
-                this.Fill(item.x, (item.h - Px(12)) // 2, 1, Px(12), Nord.edge)
+                this.Fill(item.rule, (item.h - Px(12)) // 2, 1, Px(12), Nord.edge)
         this.Show(0, 0, this.w, this.h)
     }
 
@@ -76,11 +76,11 @@ class Canvas {
         if item.HasOwnProp("parts")
             return this.Parts(item)
         if item.roman
-            plain := DllCall("SelectObject", "ptr", this.page, "ptr", item.bold ? this.heavy : this.thin, "ptr")
+            plain := DllCall("SelectObject", "ptr", this.page, "ptr", this.roman, "ptr"), DllCall("GetTextExtentPoint32", "ptr", this.page, "str", item.text, "int", StrLen(item.text), "ptr", size := Buffer(8)), DllCall("SetTextCharacterExtra", "ptr", this.page, "int", Min(0, Floor((item.w - 2 - NumGet(size, "int")) / StrLen(item.text))))
         DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(item.ink))
-        DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", 0x8824 | item.align)
+        DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", (item.roman ? 0x924 : 0x8824) | item.align)
         if item.roman
-            DllCall("SelectObject", "ptr", this.page, "ptr", plain)
+            DllCall("SelectObject", "ptr", this.page, "ptr", plain), DllCall("SetTextCharacterExtra", "ptr", this.page, "int", 0)
     }
 
     Parts(item) {
@@ -274,18 +274,21 @@ class Bar {
         if this.Settled() || scan || !this.used
             this.used := this.Scan()
         left := [], this.Desktops(left), this.Windows(left)
-        right := this.Status(), x := 0, start := A_ScreenWidth
+        right := this.Status(), x := 0, start := A_ScreenWidth, gap := Px(14)
         for item in right
             start -= this.Place(item, 0)
         for item in left
-            x := this.Place(item, x)
+            x := this.Place(item, x + (!item.roman && x && left[A_Index - 1].roman ? gap : 0))
         while x > start
             x -= left.Pop().w
         left.Push(this.Middle(x, start)*)
         for item in right
             start := this.Place(item, start), left.Push(item)
         for index, item in left
-            item.rule := index > 1 && left[index - 1].x + left[index - 1].w = item.x
+            if index > 1 && !item.roman {
+                last := left[index - 1], space := item.x - last.x - last.w
+                item.rule := !space ? item.x : last.roman && space = gap ? item.x - gap // 2 : 0
+            }
         this.canvas.Set(left), this.minute := A_Min, this.Mute(), this.Next()
     }
 
@@ -332,7 +335,7 @@ class Bar {
     static Time() => FormatTime(, "HH:mm:ss")
 
     static Place(item, x) {
-        item.x := x, item.h := this.height, item.w := Max(this.canvas.Width(item.text) + Px(20), this.height)
+        item.x := x, item.h := this.height, item.w := item.roman ? Px(28 * item.roman) - x : Max(this.canvas.Width(item.text) + Px(20), this.height)
         return x + item.w
     }
 
@@ -341,7 +344,7 @@ class Bar {
         ids := RegRead(key, "VirtualDesktopIDs", ""), now := RegRead(key, "CurrentVirtualDesktop", "")
         Loop Min(StrLen(ids) // 32, 9) {
             id := SubStr(ids, A_Index * 32 - 31, 32), go := ObjBindMethod(this, "Go", A_Index), busy := this.used.Has(id), ink := this.Lit(this.used.Get(id, 0) = 2, busy ? Nord.text : Nord.faint)
-            row.Push(item := id = now ? Cell(this.numerals[A_Index], Nord.bg, go, Nord.frost, busy) : Cell(this.numerals[A_Index], ink, go,, busy)), item.roman := true
+            row.Push(item := id = now ? Cell(this.numerals[A_Index], Nord.bg, go, Nord.frost) : Cell(this.numerals[A_Index], ink, go)), item.roman := A_Index
         }
     }
 

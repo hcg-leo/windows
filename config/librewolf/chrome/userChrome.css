@@ -66,7 +66,7 @@
   --link-color: var(--frost) !important;
 }
 
-:root[popup-window] #personal-bookmarks {
+:root[popup-window] :is(#personal-bookmarks, #back-button) {
   display: none !important;
 }
 
@@ -131,10 +131,6 @@ body,
   margin: 0 !important;
 }
 
-#PanelUI-button {
-  order: -1 !important;
-}
-
 #nav-bar #PanelUI-menu-button {
   width: 28px !important;
   padding: 0 !important;
@@ -154,6 +150,15 @@ body,
   background-color: var(--frost) !important;
 }
 
+#nav-bar #back-button {
+  width: 28px !important;
+  color: var(--faint) !important;
+}
+
+#nav-bar #back-button:not([disabled]):hover {
+  color: var(--frost) !important;
+}
+
 #urlbar-container ~ * {
   order: 3 !important;
 }
@@ -164,9 +169,34 @@ body,
   margin: 0 auto 0 0 !important;
 }
 
+:root[popup-window] #urlbar-container {
+  margin: 0 auto !important;
+}
+
 #urlbar:not(:hover) .urlbar-input-container > :not(.urlbar-input-box, #urlbar-search-mode-indicator),
-#nav-bar:not(:has(#urlbar:hover)) :is(#downloads-button, #unified-extensions-button, .unified-extensions-item):not(:hover, [open], :has([open])) {
+#nav-bar:not(:has(#urlbar:hover)) .unified-extensions-item:not(:hover, [open], :has([open])) {
   opacity: 0 !important;
+}
+
+#nav-bar {
+  position: relative !important;
+}
+
+#nav-bar :is(#downloads-button, #unified-extensions-button) {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  z-index: 1 !important;
+}
+
+#downloads-button:not([open], [progress], [attention]),
+#unified-extensions-button:not([open]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#nav-bar:has(#unified-extensions-button[open], #downloads-button:is([open], [progress], [attention]):not([hidden])) #PanelUI-button {
+  visibility: hidden !important;
 }
 
 #urlbar:not([focused]) .urlbar-input {
@@ -280,7 +310,6 @@ menu[_moz-menuactive],
   box-shadow: none !important;
 }
 
-#back-button,
 #forward-button,
 #stop-reload-button,
 #alltabs-button,
@@ -299,6 +328,7 @@ menu[_moz-menuactive],
 .titlebar-buttonbox-container,
 #PlacesToolbarItems .toolbarbutton-text,
 #PlacesChevron,
+#PersonalToolbar,
 moz-button[view="viewCustomizeSidebar"],
 #sidebar-tools-and-extensions-splitter,
 .more-tools-button,
@@ -329,9 +359,16 @@ sidebar-main:not([expanded]) {
   --button-outer-padding-block-end: 0 !important;
 }
 
-#personal-bookmarks {
+#nav-bar #personal-bookmarks {
+  order: 1 !important;
   flex: none !important;
   min-width: calc(50vw - 348px) !important;
+}
+
+@media -moz-pref("browser.toolbars.bookmarks.visibility", "never") {
+  #personal-bookmarks * {
+    visibility: hidden !important;
+  }
 }
 
 #PlacesToolbarItems .bookmark-item {

@@ -43,6 +43,16 @@ Register-ArgumentCompleter -Native -CommandName git, g -ScriptBlock {
 
 ${alias:g} = 'git'
 
+function zed {
+    if (-not $args) { return zed.exe . }
+    if (-not ($args -like '--*')) {
+        foreach ($path in $args -notlike '-*' -notlike '*://*' -replace '(:\d+){1,2}$') {
+            if ($path -match '\.\w+$' -and -not (Test-Path -LiteralPath $path)) { $null = New-Item $path -ItemType File }
+        }
+    }
+    zed.exe @args
+}
+
 if (Get-Module PSReadLine) {
     Set-PSReadLineOption -BellStyle None -HistoryNoDuplicates -Colors @{
         Command = [ConsoleColor]::Cyan; Parameter = [ConsoleColor]::Gray; Operator = [ConsoleColor]::Gray

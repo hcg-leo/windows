@@ -67,7 +67,7 @@ open a terminal in this folder and run
 
 | key | what it does |
 | --- | --- |
-| win | search apps, the web and power options |
+| win | search apps, windows settings, the web and power options |
 | win enter | terminal |
 | win shift t | new task in obsidian |
 | win q | close window |
@@ -85,3 +85,4 @@ open a terminal in this folder and run
 | win then enter | librewolf |
 | t and a task in search | add it to the obsidian to-do list |
 | ctrl q | close tab in librewolf, ctrl w is off |
+| ctrl shift b | hide or show the bookmarks in librewolf |

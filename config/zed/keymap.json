@@ -6,6 +6,7 @@
       "ctrl-g": "workspace::ToggleRightDock",
       "ctrl-enter": "workspace::ToggleBottomDock",
       "ctrl-e": "file_finder::Toggle",
+      "ctrl-shift-e": "project_panel::ToggleFocus",
       "ctrl-r": "command_palette::Toggle",
       "ctrl-t": "workspace::NewFile",
       "ctrl-w": "pane::CloseActiveItem",
@@ -21,6 +22,12 @@
       "alt-j": "workspace::ActivatePaneDown",
       "alt-k": "workspace::ActivatePaneUp",
       "alt-l": "workspace::ActivatePaneRight"
+    }
+  },
+  {
+    "context": "Editor && mode == full",
+    "bindings": {
+      "ctrl-f": "buffer_search::Deploy"
     }
   },
   {

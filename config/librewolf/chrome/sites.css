@@ -1536,6 +1536,255 @@
   .set-main a:not(.btn, .set-tab), .cloudsave ~ * a:not(.btn) { color: #88c0d0 !important; }
 }
 
+@-moz-document domain("wikipedia.org") {
+  :root,
+  .skin-invert,
+  .notheme {
+    color-scheme: dark !important;
+    --background-color-base: #2e3440 !important;
+    --background-color-base-fixed: #2e3440 !important;
+    --color-inverted: #2e3440 !important;
+    --color-inverted-fixed: #2e3440 !important;
+    --border-color-inverted: #2e3440 !important;
+    --background-color-neutral: #3b4252 !important;
+    --background-color-neutral-subtle: #3b4252 !important;
+    --background-color-interactive: #3b4252 !important;
+    --background-color-interactive-subtle: #3b4252 !important;
+    --background-color-disabled: #3b4252 !important;
+    --background-color-disabled-subtle: #3b4252 !important;
+    --background-color-notice-subtle: #3b4252 !important;
+    --background-color-progressive-subtle: #3b4252 !important;
+    --background-color-destructive-subtle: #3b4252 !important;
+    --background-color-error-subtle: #3b4252 !important;
+    --background-color-warning-subtle: #3b4252 !important;
+    --background-color-success-subtle: #3b4252 !important;
+    --background-color-target-text: #434c5e !important;
+    --background-color-interactive--hover: #434c5e !important;
+    --background-color-interactive--active: #434c5e !important;
+    --background-color-interactive-subtle--hover: #434c5e !important;
+    --background-color-interactive-subtle--active: #434c5e !important;
+    --background-color-progressive-subtle--hover: #434c5e !important;
+    --background-color-progressive-subtle--active: #434c5e !important;
+    --background-color-button-quiet--hover: #3b4252 !important;
+    --background-color-button-quiet--active: #434c5e !important;
+    --background-color-content-added: #434c5e !important;
+    --background-color-content-removed: #434c5e !important;
+    --background-color-inverted: #d8dee9 !important;
+    --background-color-progressive: #88c0d0 !important;
+    --background-color-input-binary--checked: #88c0d0 !important;
+    --background-color-progressive--hover: #81a1c1 !important;
+    --background-color-progressive--active: #81a1c1 !important;
+    --background-color-backdrop-light: #2e3440cc !important;
+    --border-color-base: #4c566a !important;
+    --border-color-interactive: #4c566a !important;
+    --border-color-divider: #4c566a !important;
+    --border-color-subtle: #3b4252 !important;
+    --border-color-muted: #3b4252 !important;
+    --border-color-disabled: #3b4252 !important;
+    --border-color-progressive: #88c0d0 !important;
+    --border-color-progressive--hover: #88c0d0 !important;
+    --border-color-progressive--active: #88c0d0 !important;
+    --border-color-progressive--focus: #88c0d0 !important;
+    --box-shadow-color-progressive--focus: #88c0d0 !important;
+    --box-shadow-color-progressive-selected: #88c0d0 !important;
+    --outline-color-progressive--focus: #88c0d0 !important;
+    --accent-color-base: #88c0d0 !important;
+    --color-base: #d8dee9 !important;
+    --color-base-fixed: #d8dee9 !important;
+    --color-base--hover: #d8dee9 !important;
+    --color-emphasized: #d8dee9 !important;
+    --color-neutral: #d8dee9 !important;
+    --color-subtle: #7b88a1 !important;
+    --color-base--subtle: #7b88a1 !important;
+    --color-placeholder: #7b88a1 !important;
+    --color-disabled: #7b88a1 !important;
+    --color-notice: #7b88a1 !important;
+    --color-progressive: #88c0d0 !important;
+    --color-progressive--focus: #88c0d0 !important;
+    --color-icon-progressive: #88c0d0 !important;
+    --color-progressive--hover: #8fbcbb !important;
+    --color-progressive--active: #8fbcbb !important;
+    --color-visited: #b48ead !important;
+    --color-visited--hover: #b48ead !important;
+    --color-visited--active: #b48ead !important;
+    --color-destructive: #bf616a !important;
+    --color-destructive--hover: #bf616a !important;
+    --color-destructive--active: #bf616a !important;
+    --color-destructive--visited: #bf616a !important;
+    --color-error: #bf616a !important;
+    --color-content-removed: #bf616a !important;
+    --color-warning: #ebcb8b !important;
+    --color-success: #a3be8c !important;
+    --color-content-added: #a3be8c !important;
+    --filter-invert-icon: 1 !important;
+    --filter-invert-primary-button-icon: 0 !important;
+  }
+
+  html,
+  body,
+  .mw-page-container,
+  .vector-header-container,
+  .vector-header,
+  .vector-sticky-header-container,
+  .vector-sticky-header {
+    background: #2e3440 !important;
+    color: #d8dee9 !important;
+  }
+
+  .vector-sticky-header-container {
+    border-bottom: 1px solid #3b4252 !important;
+    box-shadow: none !important;
+  }
+
+  .mw-logo-wordmark,
+  .oo-ui-iconElement-icon,
+  .oo-ui-indicatorElement-indicator,
+  .mwe-math-fallback-image-inline,
+  .mwe-math-fallback-image-display,
+  .mw-parser-output :is(.skin-invert, .skin-invert-image img),
+  figure[typeof~="mw:File/Thumb"] > .mw-file-description::after {
+    filter: brightness(0) invert(0.87) !important;
+  }
+
+  .mw-parser-output :is(figure, .thumbimage, .gallerybox, .infobox [colspan]) img[src*=".svg"]:not(.skin-invert, .skin-invert-image img, .flagicon img, [alt*="crease"], [alt="Steady"]) {
+    background: #d8dee9 !important;
+  }
+
+  .mw-parser-output :is(table, caption, tr, th, td, .infobox, .infobox *:not(a, a *, [style*="position:"]), .thumbcaption, .hatnote, .quotebox, .sidebar, .mp-box, .mp-h2, div[style*="background"]:not([style*="position:"])):not(.legend-color, img, :empty) {
+    background-color: transparent !important;
+    color: inherit !important;
+  }
+
+  .mw-parser-output :is(table, caption, tr, th, td, .infobox, .infobox *, .thumbcaption, .hatnote, .quotebox, .sidebar, .mp-box, .mp-h2):not([style*="border"]) {
+    border-color: #4c566a !important;
+  }
+
+  .smooth-pie,
+  .mw-parser-output div[style*="border-radius"][style*="overflow"] {
+    clip-path: circle(50%) !important;
+  }
+
+  .mw-parser-output [style*="position:"][style*="background"]:not([style*="transparent"]),
+  .mw-parser-output [style*="position:"][style*="background"]:not([style*="transparent"]) a {
+    color: #2e3440 !important;
+  }
+
+  .mw-parser-output :is(.wikitable > * > tr > th, .infobox-above, .infobox-header, .mp-h2) {
+    background-color: #3b4252 !important;
+  }
+
+  .mw-parser-output :is(.infobox, .sidebar, .thumbinner, pre, code) {
+    background-color: #2e3440 !important;
+    color: #d8dee9 !important;
+    border-color: #4c566a !important;
+  }
+
+  .mw-parser-output :is(.reference:target, li:target, .citation:target) {
+    background-color: #434c5e !important;
+  }
+
+  .mwe-popups,
+  .mwe-popups .mwe-popups-container {
+    background: #3b4252 !important;
+    border: 1px solid #4c566a !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+
+  .mwe-popups::before,
+  .mwe-popups::after,
+  .mwe-popups .mwe-popups-extract::after,
+  .mwe-popups-settings-button,
+  #siteNotice,
+  #centralNotice,
+  .vector-sitenotice-container,
+  .vector-main-menu-landmark,
+  .vector-user-links,
+  .vector-page-toolbar,
+  .vector-column-end,
+  .vector-sticky-header-end,
+  .vector-pinnable-header-toggle-button,
+  .vector-body-before-content,
+  .mw-logo-icon,
+  .mw-logo-tagline,
+  .mw-portlet-lang,
+  .mw-editsection,
+  .mw-footer-container,
+  .printfooter,
+  .taxobox-edit-taxonomy,
+  #mw-interwiki-results,
+  .catlinks,
+  .mw-parser-output :is(.navbox, .navbox-styles, .ambox, .sistersitebox, .side-box, .portal-bar, .portalbox, .authority-control, .stub, .asof-tag, .Inline-Template),
+  #mp-topbanner,
+  :is(#mp-afi, #mp-afi-h2, #mp-other, #mp-other-h2, #mp-sister-h2, #mp-lang-h2),
+  #mp-upper .noprint,
+  #mp-lower .noprint,
+  #mp-sister,
+  #mp-lang,
+  #mp-bottom,
+  .cdx-search-input__end-button {
+    display: none !important;
+  }
+
+  #www-wikipedia-org {
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+  }
+
+  #www-wikipedia-org main {
+    display: contents;
+  }
+
+  #www-wikipedia-org :is(.central-textlogo, .central-featured, .banner, .lang-list-button-wrapper, .lang-list-border, .lang-list-container, .footer, footer, hr, .styled-select, .pure-button) {
+    display: none !important;
+  }
+
+  #www-wikipedia-org .search-container {
+    width: 480px;
+    margin: 0;
+    padding: 0;
+  }
+
+  #www-wikipedia-org :is(.pure-form, fieldset, .search-input, #searchInput) {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    float: none !important;
+    box-sizing: border-box;
+  }
+
+  #www-wikipedia-org #searchInput {
+    background: #3b4252 !important;
+    color: #d8dee9 !important;
+    border: 1px solid #4c566a !important;
+    box-shadow: none !important;
+  }
+
+  #www-wikipedia-org #searchInput:focus {
+    border-color: #88c0d0 !important;
+  }
+
+  #www-wikipedia-org :is(.suggestions-dropdown, .suggestion-link) {
+    background: #3b4252 !important;
+    color: #d8dee9 !important;
+    border-color: #4c566a !important;
+    box-shadow: none !important;
+  }
+
+  #www-wikipedia-org .suggestion-link:is(.active, :hover) {
+    background: #434c5e !important;
+  }
+
+  #www-wikipedia-org :is(.suggestion-title, .suggestion-highlight) {
+    color: #88c0d0 !important;
+  }
+
+  #www-wikipedia-org .suggestion-description {
+    color: #7b88a1 !important;
+  }
+}
+
 @-moz-document domain("vaultwarden.hcg-leo.duckdns.org") {
   :root, .theme_dark, .theme_light {
     color-scheme: dark !important;
