@@ -16,7 +16,6 @@
 
   { "name": "ffmpeg", "repo": "yt-dlp/FFmpeg-Builds", "asset": "^ffmpeg-master-latest-win64-gpl\\.zip$", "bin": ["ffmpeg.exe", "ffprobe.exe"], "check": "%LOCALAPPDATA%\\Programs\\bin\\ffmpeg.exe" },
   { "name": "deno", "repo": "denoland/deno", "asset": "^deno-x86_64-pc-windows-msvc\\.zip$", "bin": ["deno.exe"], "check": "%LOCALAPPDATA%\\Programs\\bin\\deno.exe" },
-  { "name": "fastfetch", "winget": "Fastfetch-cli.Fastfetch", "check": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Packages\\Fastfetch-cli.Fastfetch_Microsoft.Winget.Source_8wekyb3d8bbwe\\fastfetch.exe" },
   { "name": "terminal", "winget": "Microsoft.WindowsTerminal", "check": "%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wt.exe" },
   { "name": "claude", "script": "https://claude.ai/install.ps1", "check": "%USERPROFILE%\\.local\\bin\\claude.exe" },
   { "name": "zed", "repo": "zed-industries/zed", "asset": "^Zed-x86_64\\.exe$", "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MERGETASKS=!runcode", "check": "%LOCALAPPDATA%\\Programs\\Zed\\Zed.exe" },

@@ -10,7 +10,6 @@ my setup for windows - thats it.
 │   ├── altsnap
 │   ├── cursors
 │   ├── discord
-│   ├── fastfetch
 │   ├── git
 │   ├── gtk
 │   ├── images
