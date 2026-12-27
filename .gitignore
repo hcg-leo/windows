@@ -8,16 +8,6 @@
 !/config/
 
 /config/private/
-/config/obsidian/
-/config/drivers/
 wifi.bat
 *.exe
 
-/config/prism/catpacks/
-/config/prism/iconthemes/
-/config/prism/instances/*/mrpack/
-/config/prism/instances/*/minecraft/*
-!/config/prism/instances/*/minecraft/options.txt
-!/config/prism/instances/*/minecraft/config/
-/config/prism/**/litematica.json
-/config/prism/**/sodium-fingerprint.json

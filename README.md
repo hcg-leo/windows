@@ -54,6 +54,26 @@ open a terminal in this folder and run
 ```
 > or run .\setup help for the commands
 
+## defenders reg values
+
+
+1. turn off tamper protection, then turn off real time protection
+2. restart into safe mode. settings, system, recovery, advanced startup, restart now. then troubleshoot, advanced options, startup settings, restart, and press 4
+3. in safe mode open regedit via win + r and set the Start value to 4 (dword) under each of these keys:
+
+```
+HKLM\SYSTEM\CurrentControlSet\Services\WinDefend
+HKLM\SYSTEM\CurrentControlSet\Services\WdBoot
+HKLM\SYSTEM\CurrentControlSet\Services\WdFilter
+HKLM\SYSTEM\CurrentControlSet\Services\WdNisDrv
+HKLM\SYSTEM\CurrentControlSet\Services\WdNisSvc
+HKLM\SYSTEM\CurrentControlSet\Services\MDCoreSvc
+HKLM\SYSTEM\CurrentControlSet\Services\SecurityHealthService
+HKLM\SYSTEM\CurrentControlSet\Services\wscsvc
+HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefsvc
+HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefusersvc
+```
+
 ## keybinds
 
 | key | function |
@@ -68,8 +88,8 @@ open a terminal in this folder and run
 | win right drag | resize window |
 | win 1 to 0 | go to desktop, 0 is the tenth |
 | win shift 1 to 0 | move window to desktop |
-| win esc | normal taskbar and start menu, and back |
-| alt 1 to 9 | go to app on the bar |
+| win esc | show the bar, or go back to the normal taskbar. it starts off |
+| alt 1 to 9 | go to an open app |
 | click the song on the bar | pause and play |
 | right click the song | skip it |
 | click study on the bar | start or stop the focus timer in obsidian |

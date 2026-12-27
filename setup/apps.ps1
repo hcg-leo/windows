@@ -176,7 +176,6 @@ $recipes = @{
         Get-Process AltSnap -ErrorAction SilentlyContinue | Stop-Process -Force
         Install-Binary (Join-Path $src 'altsnap.exe') $folder 'AltSnap.exe'
         Install-Binary (Join-Path $src 'hooks.dll') $folder
-        Start-Script 'AltSnap'
     }
     'autohotkey' = {
         param($app, $src)
@@ -185,7 +184,7 @@ $recipes = @{
         Run $msbuild @('AutoHotkeyx.sln', '/m', '/nologo', '/verbosity:minimal', '/p:Configuration=Release', '/p:Platform=x64') $src -log $app.name
         Get-Process AutoHotkey64 -ErrorAction SilentlyContinue | Stop-Process -Force
         Install-Binary (Join-Path $src 'bin\AutoHotkey64.exe') (Join-Path $programs 'AutoHotkey')
-        Start-Script 'wm', 'ui', 'revert'
+        Start-Script 'wm'
     }
     'discord' = {
         param($app, $src)
@@ -315,6 +314,16 @@ function Complete-App($name) {
         [IO.File]::WriteAllText($css, "$text`n" + [IO.File]::ReadAllText((Join-Path $config 'patches\wpods.css')))
         Copy-Item (Join-Path $config 'patches\wpods.js') (Join-Path $env:ProgramFiles 'WPods\web\osd.js') -Force
         Copy-Item (Join-Path $config 'patches\wpods-popup.js') (Join-Path $env:ProgramFiles 'WPods\web\popup.js') -Force
+        # shown as airpods, but its files and service keep their name so updates still work
+        foreach ($file in 'en-GB', 'en-US') {
+            $file = Join-Path $env:ProgramFiles "WPods\locales\$file.json"
+            $lines = [IO.File]::ReadAllLines($file) | ForEach-Object { if ($_ -match '^(\s*"(?!legal\.)[^"]+":)(.*)$') { $matches[1] + $matches[2].Replace('WPods', 'airpods') } else { $_ } }
+            [IO.File]::WriteAllLines($file, [string[]]$lines)
+        }
+        $link = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\WPods.lnk'
+        if (Test-Path $link) { Move-Item $link (Join-Path (Split-Path $link) 'airpods.lnk') -Force }
+        # the bar starts it, so let a normal user start the service
+        sc.exe sdset WPodsService 'D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)' | Out-Null
     }
 }
 

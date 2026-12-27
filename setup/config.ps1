@@ -123,7 +123,7 @@ function Save-Config($item) {
 }
 
 function Set-Minecraft {
-    $copied = foreach ($from in Get-ChildItem (Join-Path $config 'prism\instances\*\minecraft') -Directory) {
+    $copied = foreach ($from in Get-ChildItem (Join-Path $config 'private\prism\instances\*\minecraft') -Directory) {
         $to = Join-Path $env:APPDATA "PrismLauncher\instances\$($from.Parent.Name)\minecraft"
         if (Test-Path -LiteralPath (Join-Path $to 'mods')) { continue }
         foreach ($name in 'mods', 'resourcepacks', 'saves') {
@@ -145,19 +145,12 @@ function Set-Startup {
     $when = New-ScheduledTaskTrigger -AtLogOn -User $me
     $who = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
     $ahk = Join-Path $programs 'AutoHotkey'
-    $snap = Join-Path $env:APPDATA 'AltSnap'
-    foreach ($name in 'wm', 'ui', 'revert') { Set-Task $name (Join-Path $ahk 'AutoHotkey64.exe') "$name.ahk" $ahk $when $who }
-    Set-Task 'altsnap' (Join-Path $snap 'AltSnap.exe') '' $snap $when $who
-    $pods = Join-Path $env:ProgramFiles 'WPods'
-    if (Test-Path "$pods\WPods.exe") {
-        Set-Task 'wpods' "$pods\WPods.exe" '--startup' $pods $when $who
-        Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'WPods' -ErrorAction SilentlyContinue
-        if (-not (Get-Process WPods -ErrorAction SilentlyContinue)) { Start-Script 'wpods' }
-    }
-    foreach ($name in 'wm', 'ui', 'revert', 'AltSnap') { Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup', 'Create')) "$name.lnk") -ErrorAction SilentlyContinue }
-    if (-not (Get-Process AltSnap -ErrorAction SilentlyContinue)) { Start-Script 'altsnap' }
-    Start-Script 'wm', 'ui', 'revert'
-    'bar, keys, altsnap and wpods'
+    Set-Task 'wm' (Join-Path $ahk 'AutoHotkey64.exe') 'wm.ahk' $ahk $when $who
+    foreach ($name in 'ui', 'revert', 'altsnap', 'wpods') { Unregister-ScheduledTask $name '\windows-setup\' -Confirm:$false -ErrorAction SilentlyContinue }
+    Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'WPods' -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $ahk 'revert.ahk') -ErrorAction SilentlyContinue
+    Start-Script 'wm'
+    'keys only, win esc for the bar'
 }
 
 function Set-Policy($key, $extensions) {
@@ -222,8 +215,8 @@ function Set-LibreWolf {
 }
 
 function Set-Obsidian {
-    $vault = Join-Path $config 'obsidian'
-    if (-not (Test-Path -LiteralPath $vault)) { throw 'put the vault in config\obsidian first' }
+    $vault = Join-Path $config 'private\obsidian'
+    if (-not (Test-Path -LiteralPath $vault)) { throw 'put the vault in config\private\obsidian first' }
     $file = Join-Path (New-Folder (Join-Path $env:APPDATA 'obsidian')) 'obsidian.json'
     $settings = if (Test-Path $file) { Read-Json $file } else { [pscustomobject]@{ vaults = [pscustomobject]@{}; frame = 'hidden' } }
     $vaults = $settings.vaults.PSObject.Properties
@@ -232,7 +225,7 @@ function Set-Obsidian {
     if ($moved) { $moved.Value.path = $vault }
     else { $vaults.Add([Management.Automation.PSNoteProperty]::new([guid]::NewGuid().ToString('n').Substring(0, 16), @{ path = $vault; ts = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); open = $true })) }
     [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 5 -Compress))
-    'config\obsidian'
+    'config\private\obsidian'
 }
 
 function Invoke-Config($names) {

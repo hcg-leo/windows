@@ -104,7 +104,7 @@ function Backup-Registry($files) {
 }
 
 function Set-Services {
-    $old = @(Stop-Extras)
+    $old = @(Stop-Extras) + @(Stop-Hosts) + @(Stop-Devices) + @(Join-Services)
     if ($old) { [IO.File]::AppendAllLines((Join-Path (New-Folder (Join-Path $state 'backup')) 'services.txt'), [string[]]$old) }
     "$($old.Count) turned off"
 }
@@ -126,8 +126,12 @@ function Set-Power {
     $powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
     if (-not ((& $powercfg /list) -match $plan)) { Run $powercfg @('/import', (Join-Path $config 'power.pow'), $plan) -log 'power' }
     Run $powercfg @('/setactive', $plan) -log 'power'
-    Set-MpPreference -ScanAvgCPULoadFactor 20 -EnableLowCpuPriority $true -ScanOnlyIfIdleEnabled $true
-    'plan on, scans kept light'
+    Run (Join-Path $env:SystemRoot 'System32\bcdedit.exe') @('/timeout', '0') -log 'power'
+    # sysmain preloads app files, which halves cold starts. the rest of it only adds work
+    Set-Service SysMain -StartupType Automatic
+    Start-Service SysMain
+    Disable-MMAgent -MemoryCompression -ApplicationPreLaunch -PageCombining
+    'plan and app preloading on'
 }
 
 function Set-Keep {
@@ -136,16 +140,28 @@ function Set-Keep {
     $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
     $text = [IO.File]::ReadAllText((Join-Path $config 'performance.reg')).Replace('HKEY_CURRENT_USER', "HKEY_USERS\$me")
     [IO.File]::WriteAllText((Join-Path $to 'performance.reg'), $text)
-    $signin = New-ScheduledTaskTrigger -AtLogOn -User $me
-    $signin.Delay = 'PT1M'
     $update = New-CimInstance -ClientOnly -CimClass (Get-CimClass MSFT_TaskEventTrigger -Namespace root/Microsoft/Windows/TaskScheduler) -Property @{
         Enabled      = $true
         Delay        = 'PT5M'
         Subscription = '<QueryList><Query Path="System"><Select Path="System">*[System[Provider[@Name="Microsoft-Windows-WindowsUpdateClient"] and EventID=19]]</Select></Query></QueryList>'
     }
     $does = "-NoProfile -ExecutionPolicy Bypass -File `"$to\keep.ps1`" -Now"
-    Set-Task 'keep' "$PSHOME\powershell.exe" $does $to @($signin, $update) (New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest) 7
-    'after sign in and updates'
+    Set-Task 'keep' "$PSHOME\powershell.exe" $does $to $update (New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest) 7
+    'after windows updates'
+}
+
+function Set-Late {
+    $to = New-Folder (Join-Path $env:ProgramFiles 'windows-setup')
+    Copy-Item (Join-Path $PSScriptRoot 'late.cmd') $to -Force
+    $who = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+    $down = New-CimInstance -ClientOnly -CimClass (Get-CimClass MSFT_TaskEventTrigger -Namespace root/Microsoft/Windows/TaskScheduler) -Property @{
+        Enabled      = $true
+        Subscription = '<QueryList><Query Path="System"><Select Path="System">*[System[Provider[@Name="User32"] and EventID=1074]]</Select></Query></QueryList>'
+    }
+    $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
+    Set-Task 'late on' $cmd "/c `"`"$to\late.cmd`" on`"" $to (New-ScheduledTaskTrigger -AtStartup) $who
+    Set-Task 'late off' $cmd "/c `"`"$to\late.cmd`" off`"" $to $down $who
+    'audio after the sign in screen'
 }
 
 function Set-Wallpaper {
@@ -201,11 +217,53 @@ function Set-Sidebar {
     $pinned = { @($app.Namespace('shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}').Items() | Where-Object { $_.ExtendedProperty('System.Home.IsPinned') }) }
     $places = @{}
     foreach ($name in 'Desktop', 'MyDocuments', 'MyMusic', 'MyPictures', 'MyVideos') { $places[$name] = [Environment]::GetFolderPath($name, 'DoNotVerify') }
+    $bin = '::{645FF040-5081-101B-9F08-00AA002F954E}'
     & $pinned | Where-Object { $_.Path -in $places.MyDocuments, $places.MyMusic } | ForEach-Object { $_.InvokeVerb('unpinfromhome') }
-    foreach ($path in $places.Desktop, (Join-Path $env:USERPROFILE 'Downloads'), $places.MyPictures, $places.MyVideos) {
-        if ((& $pinned).Path -notcontains $path) { $app.Namespace($path).Self.InvokeVerb('pintohome') }
+    $want = @($bin, $places.Desktop, (Join-Path $env:USERPROFILE 'Downloads'), $places.MyPictures, $places.MyVideos)
+    $old = @(& $pinned)
+    if ($old.Count -and $old[0].Path -ne $bin) {
+        # new pins go last, so the rest come off and go back on under the bin
+        $old = @($old | Where-Object { $app.Namespace($_.Path) })
+        $want = @($bin) + @($old.Path | Where-Object { $_ -ne $bin }) + $want | Select-Object -Unique
+        $old | ForEach-Object { $_.InvokeVerb('unpinfromhome') }
     }
-    'desktop, downloads, pictures and videos'
+    foreach ($path in $want) {
+        if ((& $pinned).Path -notcontains $path) {
+            $app.Namespace($path).Self.InvokeVerb('pintohome')
+            Wait-For { (& $pinned).Path -contains $path } 5
+        }
+    }
+    if ((& $pinned).Path -notcontains $bin) { throw 'windows did not pin the rubbish bin' }
+    'rubbish bin, desktop, downloads, pictures and videos'
+}
+
+function Hide-SendTo {
+    $folder = [Environment]::GetFolderPath('SendTo')
+    $files = @('Bluetooth File Transfer.LNK', 'Documents.mydocs', 'Fax Recipient.lnk', 'Mail Recipient.MAPIMail' | ForEach-Object { Get-Item -LiteralPath (Join-Path $folder $_) -Force -ErrorAction SilentlyContinue })
+    foreach ($file in $files) { $file.Attributes = $file.Attributes -bor [IO.FileAttributes]'Hidden, System' }
+    "$($files.Count) hidden"
+}
+
+function Hide-Library {
+    if (-not ('Native.Reg' -as [type])) {
+        Add-Type -Namespace Native -Name Reg -MemberDefinition @'
+[DllImport("ntdll.dll")] public static extern int RtlAdjustPrivilege(int privilege, bool on, bool thread, out bool was);
+[DllImport("advapi32.dll", CharSet = CharSet.Unicode)] public static extern int RegCreateKeyExW(UIntPtr root, string path, int zero, string type, int options, int access, IntPtr security, out IntPtr key, out int made);
+[DllImport("advapi32.dll", CharSet = CharSet.Unicode)] public static extern int RegSetValueExW(IntPtr key, string name, int zero, int type, ref int data, int size);
+[DllImport("advapi32.dll")] public static extern int RegCloseKey(IntPtr key);
+'@
+    }
+    # only windows itself can write here, so open it with the restore right and leave its permissions alone
+    $path = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\Windows.includeinlibrary'
+    if (-not (Test-Path "HKLM:\$path")) { return 'no button here' }
+    $was = $false; $key = [IntPtr]::Zero; $made = 0; $hide = 0x639bc8
+    foreach ($privilege in 17, 18) { [void][Native.Reg]::RtlAdjustPrivilege($privilege, $true, $false, [ref]$was) }
+    $code = [Native.Reg]::RegCreateKeyExW([UIntPtr]::new(2147483650), $path, 0, $null, 4, 0x20006, [IntPtr]::Zero, [ref]$key, [ref]$made)
+    if ($code) { throw "windows refused the library button, error $code" }
+    $code = [Native.Reg]::RegSetValueExW($key, 'HideBasedOnVelocityId', 0, 4, [ref]$hide, 4)
+    [void][Native.Reg]::RegCloseKey($key)
+    if ($code) { throw "windows refused the library button, error $code" }
+    'button hidden'
 }
 
 function Restart-Explorer {
@@ -218,11 +276,11 @@ function Restart-Explorer {
 }
 
 function Invoke-Drivers {
-    $folder = Join-Path $config 'drivers'
+    $folder = Join-Path $config 'private\drivers'
     $found = @(Get-ChildItem $folder -Recurse -Filter *.inf -ErrorAction SilentlyContinue)
     if (-not $found) { return }
     Write-Title 'drivers'
-    Step 'drivers' "$($found.Count) from config\drivers" {
+    Step 'drivers' "$($found.Count) from config\private\drivers" {
         Run "$env:SystemRoot\System32\pnputil.exe" @('/add-driver', "$folder\*.inf", '/subdirs', '/install') -ok @(0, 259, 3010) -log 'drivers'
     }
 }
@@ -237,6 +295,7 @@ function Invoke-Windows($names) {
         'extras'    = { Remove-Extras }
         'power'     = { Set-Power }
         'keep'      = { Set-Keep }
+        'late'      = { Set-Late }
         'mouse'     = { Invoke-SystemParameter 113 ([IntPtr]4) 3; 'speed 4' }
         'displays'  = { Set-Displays }
         'fonts'     = { Install-Fonts }
@@ -248,6 +307,8 @@ function Invoke-Windows($names) {
         'wpods'     = { Show-WPods }
         'pins'      = { Set-Pins }
         'sidebar'   = { Set-Sidebar }
+        'send to'   = { Hide-SendTo }
+        'library'   = { Hide-Library }
     }
     foreach ($name in $steps.Keys) {
         if (-not $names -or $names -contains $name) { Step $name 'set up' $steps[$name] }

@@ -156,8 +156,9 @@ if (-not $Plan) { [void](New-Folder $state) }
 try {
     switch ($Command) {
         'all' {
-            if (-not $Plan) { Wait-Network }
+            # windows has no driver for this wifi card, so drivers go first
             Invoke-Drivers
+            if (-not $Plan) { Wait-Network }
             Invoke-Apps
             Invoke-Config
             Invoke-Windows

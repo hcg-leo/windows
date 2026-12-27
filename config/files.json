@@ -17,7 +17,8 @@
   { "name": "wpods", "from": "wpods", "to": "%LOCALAPPDATA%\\WPods", "skip": ["*.exe"], "merge": ["*"] },
   { "name": "localsend", "from": "private\\localsend", "to": "%APPDATA%\\LocalSend", "merge": ["*"] },
   { "name": "localsend", "from": "localsend", "to": "%APPDATA%\\LocalSend", "merge": ["*"] },
-  { "name": "prism", "from": "prism", "to": "%APPDATA%\\PrismLauncher", "skip": ["*\\saves\\*", "*\\mods\\*", "*\\mrpack\\*", "*\\resourcepacks\\*"], "merge": ["*.cfg", "*voicechat-client.properties"] },
+  { "name": "prism", "from": "prism", "to": "%APPDATA%\\PrismLauncher", "merge": ["*.cfg", "*voicechat-client.properties"] },
+  { "name": "prism", "from": "private\\prism", "to": "%APPDATA%\\PrismLauncher", "skip": ["*\\saves\\*", "*\\mods\\*", "*\\mrpack\\*", "*\\resourcepacks\\*", "*.cfg", "*\\options.txt"] },
   { "name": "prism", "from": "minecraft", "to": "%APPDATA%\\PrismLauncher\\instances\\1.21.11\\minecraft\\resourcepacks\\nord" },
   { "name": "prism", "from": "minecraft", "to": "%APPDATA%\\PrismLauncher\\instances\\26.1.2\\minecraft\\resourcepacks\\nord" },
   { "name": "prism", "from": "private\\packs", "to": "%APPDATA%\\PrismLauncher\\instances\\1.21.11\\minecraft\\resourcepacks" }

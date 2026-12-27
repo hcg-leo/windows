@@ -21,7 +21,14 @@
   "reduce_motion": "on",
   "inline_code_actions": false,
   "tab_bar": { "show": false },
-  "scrollbar": { "show": "always", "axes": { "horizontal": false } },
+  "scrollbar": { "show": "never" },
+  "minimap": {
+    "show": "always",
+    "thumb": "always",
+    "thumb_border": "none",
+    "current_line_highlight": "none",
+    "max_width_columns": 40
+  },
   "gutter": { "bookmarks": false, "breakpoints": false, "folds": false, "runnables": false },
   "toolbar": { "agent_review": false, "quick_actions": false, "selections_menu": false },
   "title_bar": {
