@@ -7,7 +7,7 @@ $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path $PSScriptRoot
 $config = Join-Path $root 'config'
 $state = Join-Path $env:LOCALAPPDATA 'windows-setup'
-$build = Join-Path $env:ProgramData 'windows-setup'
+$build = "$env:SystemDrive\windows-setup"
 $programs = Join-Path $env:LOCALAPPDATA 'Programs'
 $bin = Join-Path $programs 'bin'
 $failed = New-Object System.Collections.ArrayList
@@ -100,7 +100,7 @@ function Wait-Network {
     }
 }
 
-foreach ($part in 'keep', 'apps', 'config', 'displays', 'windows') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'strip', 'apps', 'config', 'displays', 'windows') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 $commands = [ordered]@{
     'all'        = 'everything'
@@ -174,6 +174,7 @@ try {
     [void]$failed.Add($Command)
 }
 
+if (-not $Plan) { Remove-Item (Join-Path $state 'downloads'), (Join-Path $state 'unpacked'), $build -Recurse -Force -ErrorAction SilentlyContinue }
 Write-Host ''
 if ($failed.Count) { Write-Color "  failed: $($failed -join ', ')" red } else { Write-Color $(if ($Plan) { '  nothing was changed' } else { '  done' }) muted }
 if ($user) { [void](Read-Host) }

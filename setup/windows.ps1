@@ -103,24 +103,6 @@ function Backup-Registry($files) {
     "saved to $to"
 }
 
-function Set-Services {
-    $old = @(Stop-Extras) + @(Stop-Hosts) + @(Stop-Devices) + @(Join-Services)
-    if ($old) { [IO.File]::AppendAllLines((Join-Path (New-Folder (Join-Path $state 'backup')) 'services.txt'), [string[]]$old) }
-    "$($old.Count) turned off"
-}
-
-function Remove-Extras {
-    $gone = foreach ($name in 'MicrosoftWindows.Client.WebExperience', 'MicrosoftWindows.CrossDevice', 'Microsoft.XboxSpeechToTextOverlay') {
-        Get-AppxPackage $name | ForEach-Object { Remove-AppxPackage $_; $name }
-    }
-    $old = foreach ($name in 'WorkFolders-Client', 'MSRDC-Infrastructure') {
-        if ((Get-WindowsOptionalFeature -Online -FeatureName $name).State -ne 'Enabled') { continue }
-        [void](Disable-WindowsOptionalFeature -Online -FeatureName $name -NoRestart -WarningAction SilentlyContinue)
-        $name
-    }
-    "$(@($gone).Count + @($old).Count) removed"
-}
-
 function Set-Power {
     $plan = '57696e68-616e-6365-506f-776572000000'
     $powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
@@ -134,34 +116,13 @@ function Set-Power {
     'plan and app preloading on'
 }
 
-function Set-Keep {
-    $to = New-Folder (Join-Path $env:ProgramFiles 'windows-setup')
-    Copy-Item (Join-Path $PSScriptRoot 'keep.ps1') $to -Force
-    $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    $text = [IO.File]::ReadAllText((Join-Path $config 'performance.reg')).Replace('HKEY_CURRENT_USER', "HKEY_USERS\$me")
-    [IO.File]::WriteAllText((Join-Path $to 'performance.reg'), $text)
-    $update = New-CimInstance -ClientOnly -CimClass (Get-CimClass MSFT_TaskEventTrigger -Namespace root/Microsoft/Windows/TaskScheduler) -Property @{
-        Enabled      = $true
-        Delay        = 'PT5M'
-        Subscription = '<QueryList><Query Path="System"><Select Path="System">*[System[Provider[@Name="Microsoft-Windows-WindowsUpdateClient"] and EventID=19]]</Select></Query></QueryList>'
-    }
-    $does = "-NoProfile -ExecutionPolicy Bypass -File `"$to\keep.ps1`" -Now"
-    Set-Task 'keep' "$PSHOME\powershell.exe" $does $to $update (New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest) 7
-    'after windows updates'
-}
-
 function Set-Late {
     $to = New-Folder (Join-Path $env:ProgramFiles 'windows-setup')
     Copy-Item (Join-Path $PSScriptRoot 'late.cmd') $to -Force
     $who = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
-    $down = New-CimInstance -ClientOnly -CimClass (Get-CimClass MSFT_TaskEventTrigger -Namespace root/Microsoft/Windows/TaskScheduler) -Property @{
-        Enabled      = $true
-        Subscription = '<QueryList><Query Path="System"><Select Path="System">*[System[Provider[@Name="User32"] and EventID=1074]]</Select></Query></QueryList>'
-    }
     $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
-    Set-Task 'late on' $cmd "/c `"`"$to\late.cmd`" on`"" $to (New-ScheduledTaskTrigger -AtStartup) $who
-    Set-Task 'late off' $cmd "/c `"`"$to\late.cmd`" off`"" $to $down $who
-    'audio after the sign in screen'
+    Set-Task 'late' $cmd "/c `"`"$to\late.cmd`"`"" $to (New-ScheduledTaskTrigger -AtStartup) $who
+    'sound, thunderbolt and camera after the sign in screen'
 }
 
 function Set-Wallpaper {
@@ -291,10 +252,8 @@ function Invoke-Windows($names) {
     $steps = [ordered]@{
         'backup'    = { Backup-Registry $regs }
         'registry'  = { foreach ($reg in $regs) { Run "$env:SystemRoot\System32\reg.exe" @('import', $reg) -log 'reg' }; 'done' }
-        'services'  = { Set-Services }
-        'extras'    = { Remove-Extras }
+        'strip'     = { Invoke-Strip }
         'power'     = { Set-Power }
-        'keep'      = { Set-Keep }
         'late'      = { Set-Late }
         'mouse'     = { Invoke-SystemParameter 113 ([IntPtr]4) 3; 'speed 4' }
         'displays'  = { Set-Displays }

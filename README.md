@@ -29,6 +29,7 @@ my setup for windows - thats it.
 │   ├── displays.json
 │   ├── files.json
 │   ├── autounattend.xml
+│   ├── onenote.xml
 │   ├── performance.reg
 │   ├── power.pow
 │   ├── taskbar.xml
@@ -39,7 +40,8 @@ my setup for windows - thats it.
 │   ├── apps.ps1
 │   ├── config.ps1
 │   ├── displays.ps1
-│   ├── keep.ps1
+│   ├── strip.ps1
+│   ├── late.cmd
 │   ├── addons.py
 │   └── bitwarden.py
 └── setup.bat
@@ -74,11 +76,28 @@ HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefsvc
 HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefusersvc
 ```
 
+## valorant
+
+setup starts riots installer, sign in there and let the game install. then in the game turn off limit fps always, under settings, video, or it can never go over that number.
+
+vanguard can run only while you play, riot calls that pre-check. its icon doesnt start with windows here, so open vgtray in C:\Program Files\Riot Vanguard, right click the icon by the clock, and if pre-check is there:
+
+1. turn on memory integrity, which it needs. run this in a terminal as admin and restart
+
+```
+reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f
+reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v Enabled /t REG_DWORD /d 1 /f
+```
+
+2. right click the icon again and run pre-check
+
+memory integrity is off until then because it slows the game down a little.
+
 ## keybinds
 
 | key | function |
 | --- | --- |
-| win | search apps, windows settings, the web and power options |
+| win | the start menu, or with the bar on: search apps, windows settings, the web and power options |
 | win enter | terminal |
 | win shift t | new task in obsidian |
 | win q | close window |
@@ -93,7 +112,7 @@ HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefusersvc
 | click the song on the bar | pause and play |
 | right click the song | skip it |
 | click study on the bar | start or stop the focus timer in obsidian |
-| win then enter | librewolf |
+| win then enter | librewolf, with the bar on |
 | t and a task in search | add it to the obsidian to-do list |
 | ctrl q | close tab in librewolf, ctrl w is off |
 | ctrl shift b | hide or show the bookmarks in librewolf |

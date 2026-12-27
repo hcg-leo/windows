@@ -1,5 +1,5 @@
 function Update-Path {
-    $parts = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'), $bin, "$env:USERPROFILE\.cargo\bin")
+    $parts = @([Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'), $bin)
     $env:Path = (($parts -join ';') -split ';' | Where-Object { $_ } | Select-Object -Unique) -join ';'
 }
 
@@ -13,11 +13,11 @@ function Add-UserPath($folder) {
     $key.Close()
 }
 
-function Get-Releases($repo) {
-    $cache = Join-Path (New-Folder (Join-Path $state 'releases')) (($repo -replace '/', '.') + '.json')
+function Get-Github($repo, $path) {
+    $cache = Join-Path (New-Folder (Join-Path $state 'releases')) ("$repo $path" -replace '\W', '.')
     if (-not (Test-Path $cache) -or (Get-Item $cache).LastWriteTime -lt (Get-Date).AddHours(-1)) {
         try {
-            $reply = Invoke-WebRequest "https://api.github.com/repos/$repo/releases?per_page=10" -UseBasicParsing
+            $reply = Invoke-WebRequest "https://api.github.com/repos/$repo/$path" -UseBasicParsing
         } catch {
             $reset = if ($_.Exception.Response) { $_.Exception.Response.Headers['X-RateLimit-Reset'] }
             if ($_.Exception.Response.StatusCode -eq 403 -and $reset) {
@@ -26,31 +26,21 @@ function Get-Releases($repo) {
             }
             throw
         }
-        $text = [Text.Encoding]::UTF8.GetString($reply.RawContentStream.ToArray())
-        [IO.File]::WriteAllText($cache, $text)
+        [IO.File]::WriteAllText($cache, [Text.Encoding]::UTF8.GetString($reply.RawContentStream.ToArray()))
     }
     Read-Json $cache
 }
 
-function Get-Release($repo, $pattern, [switch]$Beta) {
-    foreach ($release in Get-Releases $repo) {
-        if ($release.draft -or ($release.prerelease -and -not $Beta)) { continue }
-        $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
-        if (-not $asset) { continue }
-        return [pscustomobject]@{ Tag = $release.tag_name; Asset = $asset }
+function Get-Release($repo, $pattern) {
+    # the newest release does not always have a windows download
+    foreach ($path in 'releases/latest', 'releases?per_page=10') {
+        foreach ($release in Get-Github $repo $path) {
+            if ($release.draft -or $release.prerelease) { continue }
+            $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
+            if ($asset) { return [pscustomobject]@{ Tag = $release.tag_name; Asset = $asset } }
+        }
     }
     throw "no recent release of $repo has a windows download"
-}
-
-function Get-LatestTag($repo) {
-    $request = [Net.WebRequest]::Create("https://github.com/$repo/releases/latest")
-    $request.AllowAutoRedirect = $false
-    $request.UserAgent = 'windows-setup'
-    $reply = $request.GetResponse()
-    $to = $reply.Headers['Location']
-    $reply.Close()
-    if ($to -notmatch '/releases/tag/(.+)$') { throw "no release found for $repo" }
-    [Uri]::UnescapeDataString($matches[1])
 }
 
 function Get-Asset($asset) {
@@ -66,48 +56,9 @@ function Get-Asset($asset) {
     $file
 }
 
-function Get-Source($app, $tag) {
-    $git = (Get-Command git).Source
-    $src = Join-Path (New-Folder (Join-Path $build 'src')) $app.name
-    if (-not (Test-Path (Join-Path $src '.git'))) {
-        Run $git @('-c', 'core.autocrlf=false', 'clone', '--depth', 1, '--branch', $tag, "https://github.com/$($app.source)", $src) -log $app.name
-        Run $git @('config', 'core.autocrlf', 'false') $src -log $app.name
-    } else {
-        Run $git @('fetch', '--depth', 1, 'origin', 'tag', $tag) $src -log $app.name
-        Run $git @('checkout', '--force', $tag) $src -log $app.name
-        Run $git @('clean', '-fdq') $src -log $app.name
-    }
-    if ($app.patch) { Run $git @('apply', (Join-Path $config $app.patch)) $src -log $app.name }
-    $src
-}
-
-function Import-BuildTools {
-    if ($env:VSCMD_VER) { return }
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    if (-not (Test-Path $vswhere)) { throw 'needs the visual studio build tools, run setup apps buildtools' }
-    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if (-not $vs) { throw 'needs the visual studio build tools, run setup apps buildtools' }
-    $vars = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
-    cmd /d /c "`"$vars`" >nul 2>&1 && set" | ForEach-Object {
-        $name, $value = $_ -split '=', 2
-        if ($name -and $value) { [Environment]::SetEnvironmentVariable($name, $value, 'Process') }
-    }
-    if (-not $env:VSCMD_VER) { throw 'the visual studio build tools did not load' }
-}
-
 function Get-Python {
     $python = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python314\python.exe'
     if (Test-Path $python) { $python } else { (Get-Command python).Source }
-}
-
-function New-Venv($name, $packages) {
-    $venv = Join-Path (New-Folder (Join-Path $state 'venv')) $name
-    $python = Join-Path $venv 'Scripts\python.exe'
-    if (-not (Test-Path $python)) {
-        Run (Get-Python) @('-m', 'venv', $venv) -log $name
-    }
-    if ($packages) { Run $python (@('-m', 'pip', 'install', '--quiet', '--upgrade') + $packages) -log $name }
-    $venv
 }
 
 function Install-Binary($file, $folder = $bin, $name = (Split-Path $file -Leaf)) {
@@ -119,92 +70,89 @@ function Install-Binary($file, $folder = $bin, $name = (Split-Path $file -Leaf))
     & $clean
 }
 
-function Invoke-Cargo($app, $src, $package) {
-    Import-BuildTools
-    $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe'
-    if (-not (Test-Path $cargo)) { throw 'needs rust, run setup apps rust' }
-    $env:CARGO_NET_GIT_FETCH_WITH_CLI = 'true'
-    $free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
-    $env:CARGO_BUILD_JOBS = [Math]::Max(2, [Math]::Min([Environment]::ProcessorCount, $free - 2))
-    Run $cargo @('build', '--release', '--locked', '-p', $package) $src -log $app.name
-    Join-Path $src "target\release"
+# discord and localsend are patched, so they are built here. the result is kept in config\private\apps and only
+# built again when the patch or version changes. the compilers are installed for that and removed after
+function Install-Compilers {
+    if ($script:compilers) { return }
+    $script:compilers = $true
+    # without this the compiler stays open afterwards and cannot be removed
+    $env:MSBUILDDISABLENODEREUSE = '1'
+    $list = '--quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
+    Run (Get-Command winget).Source @('install', '--id', 'Microsoft.VisualStudio.2022.BuildTools', '--exact', '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity', '--override', $list) -ok 0, 3010, -1978335189 -log 'buildtools'
+    $vs = & (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe') -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    cmd /d /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul 2>&1 && set" | ForEach-Object {
+        $name, $value = $_ -split '=', 2
+        if ($name -and $value) { [Environment]::SetEnvironmentVariable($name, $value, 'Process') }
+    }
+    if (-not $env:VSCMD_VER) { throw 'the visual studio build tools did not load' }
 }
 
-function Install-Flutter($version) {
-    $to = Join-Path $build 'flutter'
-    $have = Join-Path $to 'version'
-    if ((Test-Path $have) -and [IO.File]::ReadAllText($have).Trim() -eq $version) { return $to }
-    $all = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json' -UseBasicParsing
-    $release = $all.releases | Where-Object { $_.version -eq $version -and $_.channel -eq 'stable' } | Select-Object -First 1
-    if (-not $release) { throw "no flutter $version" }
-    $zip = Get-Asset ([pscustomobject]@{ name = 'flutter.zip'; digest = "sha256:$($release.sha256)"; browser_download_url = "$($all.base_url)/$($release.archive)" })
-    if (Test-Path $to) { Remove-Item -LiteralPath $to -Recurse -Force }
-    Run "$env:SystemRoot\System32\tar.exe" @('-xf', $zip, '-C', (New-Folder $build)) -log 'flutter'
-    [IO.File]::WriteAllText($have, $version)
+function Remove-Compilers {
+    $vs = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio'
+    $setup = Join-Path $vs 'Installer\setup.exe'
+    if (Test-Path $setup) {
+        Run $setup @('uninstall', '--installPath', "$vs\2022\BuildTools", '--quiet', '--norestart', '--force') -ok 0, 3010 -log 'buildtools'
+        Run $setup @('/uninstall', '--quiet') -ok 0, 3010 -log 'buildtools'
+    }
+    # its uninstaller forgets these two
+    Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' |
+        Where-Object { $_.DisplayName -in 'vs_CoreEditorFonts', 'Windows SDK AddOn' } |
+        ForEach-Object { Run "$env:SystemRoot\System32\msiexec.exe" @('/x', $_.PSChildName, '/qn', '/norestart') -ok 0, 1605, 3010 -log 'buildtools' }
+    $left = @(
+        $vs, "${env:ProgramFiles(x86)}\Windows Kits", $build
+        "$env:LOCALAPPDATA\Microsoft\VisualStudio", "$env:ProgramData\Microsoft\VisualStudio", "$env:ProgramData\Microsoft DevDiv"
+        "$env:APPDATA\Visual Studio Setup", "$env:APPDATA\NuGet", "$env:APPDATA\.dart-tool"
+    )
+    Remove-Item $left -Recurse -Force -ErrorAction SilentlyContinue
+    'removed'
+}
+
+function Get-Tool($name, $url, $hash) {
+    $to = Join-Path $build $name
+    if (Test-Path $to) { return $to }
+    $file = Get-Asset ([pscustomobject]@{ name = Split-Path $url -Leaf; digest = "sha256:$hash"; browser_download_url = $url })
+    Run "$env:SystemRoot\System32\tar.exe" @('-xf', $file, '-C', (New-Folder $to)) -log $name
+    Remove-Item -LiteralPath $file
     $to
 }
 
-$menu = [Environment]::GetFolderPath('Programs', 'Create')
+function Install-Rust {
+    $env:RUSTUP_HOME = Join-Path $build 'rustup'
+    $env:CARGO_HOME = Join-Path $build 'cargo'
+    if (Test-Path "$env:CARGO_HOME\bin\cargo.exe") { return }
+    $rustup = Join-Path (New-Folder $build) 'rustup-init.exe'
+    (New-Object Net.WebClient).DownloadFile('https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe', $rustup)
+    Run $rustup @('-y', '--no-modify-path', '--profile', 'minimal') -log 'rust'
+    $env:Path = "$env:CARGO_HOME\bin;$env:Path"
+}
+
+function Get-Source($app) {
+    $git = (Get-Command git).Source
+    $src = Join-Path (New-Folder $build) $app.name
+    if (Test-Path $src) { Remove-Item -LiteralPath $src -Recurse -Force }
+    Run $git @('-c', 'core.autocrlf=false', '-c', 'advice.detachedHead=false', 'clone', '--depth', 1, '--branch', $app.tag, "https://github.com/$($app.source)", $src) -log $app.name
+    Run $git @('config', 'core.autocrlf', 'false') $src -log $app.name
+    Run $git @('apply', (Join-Path $config $app.patch)) $src -log $app.name
+    $src
+}
+
 $recipes = @{
-    'ripgrep' = {
-        param($app, $src)
-        Install-Binary (Join-Path (Invoke-Cargo $app $src 'ripgrep') 'rg.exe')
-    }
-    'rtk' = {
-        param($app, $src)
-        Install-Binary (Join-Path (Invoke-Cargo $app $src 'rtk') 'rtk.exe')
-    }
-    'lightcraft' = {
-        param($app, $src)
-        $folder = Join-Path $programs 'LightCraft'
-        Install-Binary (Join-Path (Invoke-Cargo $app $src 'lightcraft') 'lightcraft.exe') $folder
-        New-Shortcut (Join-Path $menu 'LightCraft.lnk') (Join-Path $folder 'lightcraft.exe')
-    }
-    'yt-dlp' = {
-        param($app, $src)
-        $python = Join-Path (New-Venv 'yt-dlp') 'Scripts\python.exe'
-        Run $python @('devscripts/install_deps.py', '--include-extra', 'curl-cffi', '--include-group', 'pyinstaller') $src -log $app.name
-        Run $python @('devscripts/make_lazy_extractors.py') $src -log $app.name
-        Run $python @('-m', 'bundle.pyinstaller') $src -log $app.name
-        Install-Binary (Join-Path $src 'dist\yt-dlp.exe')
-    }
-    'altsnap' = {
-        param($app, $src)
-        Import-BuildTools
-        Run "$env:SystemRoot\System32\cmd.exe" @('/d', '/c', '.\mkmsvc.bat') $src -log $app.name
-        $folder = Join-Path $env:APPDATA 'AltSnap'
-        Get-Process AltSnap -ErrorAction SilentlyContinue | Stop-Process -Force
-        Install-Binary (Join-Path $src 'altsnap.exe') $folder 'AltSnap.exe'
-        Install-Binary (Join-Path $src 'hooks.dll') $folder
-    }
-    'autohotkey' = {
-        param($app, $src)
-        Import-BuildTools
-        $msbuild = (Get-Command msbuild.exe).Source
-        Run $msbuild @('AutoHotkeyx.sln', '/m', '/nologo', '/verbosity:minimal', '/p:Configuration=Release', '/p:Platform=x64') $src -log $app.name
-        Get-Process AutoHotkey64 -ErrorAction SilentlyContinue | Stop-Process -Force
-        Install-Binary (Join-Path $src 'bin\AutoHotkey64.exe') (Join-Path $programs 'AutoHotkey')
-        Start-Script 'wm'
-    }
     'discord' = {
         param($app, $src)
-        $venv = New-Venv 'discord' @('cmake', 'libclang')
-        $nasm = Join-Path $env:LOCALAPPDATA 'bin\NASM\nasm.exe'
-        if (-not (Test-Path $nasm)) { $nasm = Join-Path $env:ProgramFiles 'NASM\nasm.exe' }
-        if (-not (Test-Path $nasm)) { throw 'needs nasm, run setup apps nasm' }
-        $env:Path = "$venv\Scripts;$(Split-Path $nasm);$env:Path"
-        $env:NASM = $nasm
-        $env:ASM_NASM = $nasm
+        $venv = Join-Path $build 'venv'
+        Run (Get-Python) @('-m', 'venv', $venv) -log $app.name
+        Run "$venv\Scripts\python.exe" @('-m', 'pip', 'install', '--quiet', 'cmake', 'libclang') -log $app.name
+        $nasm = Join-Path (Get-Tool 'nasm' 'https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip' '161D0BFAFF53C2F9E9F3E69FD0672323EBABAFD1268976A5CEC11BE92A19AEE7') 'nasm-3.02'
+        Install-Rust
+        $env:Path = "$venv\Scripts;$nasm;$env:Path"
+        $env:NASM = $env:ASM_NASM = "$nasm\nasm.exe"
         $env:LIBCLANG_PATH = "$venv\Lib\site-packages\clang\native"
         $env:CARGO_PROFILE_RELEASE_LTO = 'false'
-        try {
-            $exe = Join-Path (Invoke-Cargo $app $src 'rustcord') 'rustcord.exe'
-        } finally {
-            Remove-Item Env:CARGO_PROFILE_RELEASE_LTO
-        }
-        $folder = Join-Path $programs 'Discord'
-        Install-Binary $exe $folder
-        New-Shortcut (Join-Path $menu 'Discord.lnk') (Join-Path $folder 'rustcord.exe')
+        $env:CARGO_NET_GIT_FETCH_WITH_CLI = 'true'
+        $free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
+        $env:CARGO_BUILD_JOBS = [Math]::Max(2, [Math]::Min([Environment]::ProcessorCount, $free - 2))
+        Run "$env:CARGO_HOME\bin\cargo.exe" @('build', '--release', '--locked', '-p', 'rustcord') $src -log $app.name
+        "$src\target\release\rustcord.exe"
     }
     'localsend' = {
         param($app, $src)
@@ -212,18 +160,41 @@ $recipes = @{
         $lower = { param($part) if ($part.Length -eq 1) { $part.Value.ToLower() } else { $part.Value } }
         $text = [regex]::Replace([IO.File]::ReadAllText($words), "(?m)(?<!^ *///.*)'(?:\\.|\$\{[^}]*\}|[^'\\\r\n])*'", { param($line) [regex]::Replace($line.Value, '\$\{[^}]*\}|\\.|[A-Z]', $lower) })
         [IO.File]::WriteAllText($words, $text)
-        $flutter = Join-Path (Install-Flutter (Read-Json (Join-Path $src '.fvmrc')).flutter) 'bin\flutter.bat'
+        $all = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json' -UseBasicParsing
+        $want = (Read-Json (Join-Path $src '.fvmrc')).flutter
+        $release = $all.releases | Where-Object { $_.version -eq $want -and $_.channel -eq 'stable' } | Select-Object -First 1
+        if (-not $release) { throw "no flutter $want" }
+        $flutter = Join-Path (Get-Tool 'flutter' "$($all.base_url)/$($release.archive)" $release.sha256) 'flutter\bin\flutter.bat'
+        Install-Rust
         $env:PUB_CACHE = Join-Path $build 'pub'
         $env:FLUTTER_SUPPRESS_ANALYTICS = 'true'
         foreach ($step in 'pub get', 'build windows --release') {
             Run "$env:SystemRoot\System32\cmd.exe" (@('/d', '/c', $flutter) + ($step -split ' ')) (Join-Path $src 'app') -log $app.name
         }
-        Get-Process localsend_app -ErrorAction SilentlyContinue | Stop-Process -Force
-        $folder = New-Folder (Join-Path $programs 'LocalSend')
-        Copy-Item (Join-Path $src 'app\build\windows\x64\runner\Release\*') $folder -Recurse -Force
-        New-Shortcut (Join-Path $menu 'LocalSend.lnk') (Join-Path $folder 'localsend_app.exe')
-        Remove-Item (Join-Path $build 'flutter'), (Join-Path $build 'pub'), (Join-Path $state 'downloads\flutter.zip') -Recurse -Force -ErrorAction SilentlyContinue
+        $made = "$src\app\build\windows\x64\runner\Release"
+        # a new windows does not have these
+        Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*" $made -Include 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
+        "$made\*"
     }
+}
+
+function Install-Source($app) {
+    $version = "$($app.tag) $((Get-FileHash (Join-Path $config $app.patch)).Hash.Substring(0, 12))"
+    if ((Test-App $app) -and (Get-Versions)[$app.name] -eq $version) { return "$($app.tag) already" }
+    $kept = Join-Path $config "private\apps\$($app.link)"
+    $mark = "$kept.txt"
+    $same = (Test-Path $mark) -and [IO.File]::ReadAllText($mark).Trim() -eq $version
+    if (-not $same) {
+        Install-Compilers
+        $made = & $recipes[$app.name] $app (Get-Source $app) | Select-Object -Last 1
+        if (Test-Path $kept) { Remove-Item -LiteralPath $kept -Recurse -Force }
+        Copy-Item $made (New-Folder $kept) -Recurse
+        [IO.File]::WriteAllText($mark, $version)
+    }
+    Get-Process ([IO.Path]::GetFileNameWithoutExtension($app.check)) -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5
+    Copy-Item "$kept\*" (New-Folder (Join-Path $programs $app.link)) -Recurse -Force
+    Set-Version $app.name $version
+    if ($same) { "$($app.tag), your saved build" } else { "$($app.tag) built" }
 }
 
 function Get-Versions {
@@ -256,9 +227,9 @@ function Install-Winget($app) {
         Update-Path
     }
     $verb = if (Test-App $app) { 'upgrade' } else { 'install' }
-    $list = @($verb, '--id', $app.winget, '--exact', '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity')
-    $list += '--source', $(if ($app.store) { 'msstore' } else { 'winget' })
-    if ($app.override) { $list += '--override', $app.override } else { $list += '--silent' }
+    $list = @($verb, '--id', $app.winget, '--exact', '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity', '--source', 'winget')
+    if ($app.file) { Copy-Item (Join-Path $config $app.file) (New-Folder $build) -Force }
+    if ($app.override) { $list += '--override', [Environment]::ExpandEnvironmentVariables($app.override) } else { $list += '--silent' }
     $ok = 0, 3010, -1978335189, -1978335135
     try {
         try { Run (Get-Command winget).Source $list -ok $ok -log $app.name }
@@ -275,9 +246,11 @@ function Install-Release($app) {
     if ((Test-App $app) -and (Get-Versions)[$app.name] -eq $version) { return "$($release.Tag) already" }
     $file = Get-Asset $release.Asset
     if ($app.bin) {
+        $to = if ($app.to) { [Environment]::ExpandEnvironmentVariables($app.to) } else { $bin }
         $from = if ($file -like '*.exe') { Split-Path $file } else { Expand-Zip $file }
+        if ($app.to) { Get-Process ([IO.Path]::GetFileNameWithoutExtension($app.check)) -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 }
         foreach ($name in $app.bin) {
-            Install-Binary (Get-ChildItem $from -Recurse -Filter $name | Select-Object -First 1).FullName
+            Install-Binary (Get-ChildItem $from -Recurse -Filter $name | Select-Object -First 1).FullName $to
         }
     } elseif ($app.folder) {
         $to = New-Folder (Join-Path $programs $app.folder)
@@ -291,14 +264,20 @@ function Install-Release($app) {
     $release.Tag
 }
 
-function Install-Source($app) {
-    $tag = if ($app.tag) { $app.tag } else { Get-LatestTag $app.source }
-    $version = $tag
-    if ($app.patch) { $version += ' ' + (Get-FileHash (Join-Path $config $app.patch)).Hash.Substring(0, 12) }
-    if ((Test-App $app) -and (Get-Versions)[$app.name] -eq $version) { return "$tag already" }
-    & $recipes[$app.name] $app (Get-Source $app $tag) | Out-Null
-    Set-Version $app.name $version
-    "$tag built"
+$menu = [Environment]::GetFolderPath('Programs', 'Create')
+
+function Set-Opener($id, $exe, $types) {
+    foreach ($type in $types) {
+        $key = "HKCU:\Software\Classes\.$type"
+        if (-not (Test-Path $key)) { [void](New-Item $key -Force) }
+        Set-ItemProperty $key '(default)' $id
+        # windows asks which app to use until the app is on this list
+        $list = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$type\OpenWithList"
+        if ((Get-ItemProperty $list -ErrorAction SilentlyContinue).MRUList) { continue }
+        [void](New-Item $list -Force)
+        Set-ItemProperty $list a $exe
+        Set-ItemProperty $list MRUList a
+    }
 }
 
 function Complete-App($name) {
@@ -306,8 +285,18 @@ function Complete-App($name) {
         $mpv = Join-Path $programs 'mpv\mpv.exe'
         Run $mpv @('--register') -log 'mpv'
         New-Shortcut (Join-Path $menu 'mpv.lnk') $mpv '--player-operation-mode=pseudo-gui'
-    } elseif ($name -eq 'altsnap') {
-        New-Shortcut (Join-Path $menu 'AltSnap.lnk') (Join-Path $env:APPDATA 'AltSnap\AltSnap.exe')
+        Set-Opener 'io.mpv.file' 'mpv.exe' 'mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v', 'wmv', 'mpg', 'mpeg', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'wma'
+    } elseif ($name -eq 'qview') {
+        Set-Opener 'qView.1' 'qView.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'ico', 'tif', 'tiff'
+    } elseif ($name -eq 'chromium') {
+        # the end of its names is different on every install
+        $ids = (Get-ChildItem 'HKCU:\Software\Classes' | Where-Object PSChildName -match '^Chromium(HTM|PDF)').PSChildName
+        Set-Opener ($ids -like '*HTM*')[0] 'chrome.exe' 'html', 'htm', 'xhtml', 'svg'
+        Set-Opener ($ids -like '*PDF*')[0] 'chrome.exe' 'pdf'
+    } elseif ($name -eq 'autohotkey') {
+        Start-Script 'wm'
+    } elseif ($name -eq 'onenote') {
+        [void](Invoke-Strip)
     } elseif ($name -eq 'wpods') {
         $css = Join-Path $env:ProgramFiles 'WPods\web\app.css'
         $text = ([IO.File]::ReadAllText($css) -split '/\* nord \*/')[0].TrimEnd()
@@ -337,6 +326,7 @@ function Install-App($app) {
         Run "$PSHOME\powershell.exe" @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', "irm $($app.script) | iex") -log $app.name
         'installed'
     }
+    if ($app.link) { New-Shortcut (Join-Path $menu "$($app.link).lnk") ([Environment]::ExpandEnvironmentVariables($app.check)) }
     Complete-App $app.name
     $said
 }
@@ -344,8 +334,9 @@ function Install-App($app) {
 function Invoke-Apps($names) {
     Write-Title 'apps'
     foreach ($app in Select-Named (Read-Json (Join-Path $config 'apps.json')) $names 'app') {
-        $from = if ($app.source) { "build $($app.source) $($app.tag)" } elseif ($app.repo) { "release of $($app.repo)" } elseif ($app.winget) { "winget $($app.winget)" } else { $app.script }
-        Step $app.name $from.Trim() { Install-App $app }
+        $from = if ($app.source) { "$($app.source) $($app.tag) with your patch" } elseif ($app.repo) { "release of $($app.repo)" } elseif ($app.winget) { "winget $($app.winget)" } else { $app.script }
+        Step $app.name $from { Install-App $app }
     }
+    if ($script:compilers) { Step 'compilers' 'remove them' { Remove-Compilers } }
     Step 'path' "add $bin" { [void](New-Folder $bin); Add-UserPath $bin; 'done' }
 }

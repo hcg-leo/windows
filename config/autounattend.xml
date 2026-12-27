@@ -337,16 +337,6 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy]
 "VerifiedAndReputablePolicyState"=dword:00000000
 
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard]
-"EnableVirtualizationBasedSecurity"=dword:00000000
-"RequirePlatformSecurityFeatures"=dword:00000000
-"Locked"=dword:00000000
-
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity]
-"Enabled"=dword:00000000
-"Locked"=dword:00000000
-"WasEnabledBy"=dword:00000000
-
 [HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling]
 "PowerThrottlingOff"=dword:00000001
 
@@ -376,7 +366,7 @@ function Remove-Folder($path) {
 $keep = @(
     'Microsoft.DesktopAppInstaller', 'Microsoft.WindowsTerminal', 'Microsoft.SecHealthUI', 'Microsoft.ScreenSketch'
     'Microsoft.AV1VideoExtension', 'Microsoft.VP9VideoExtensions', 'Microsoft.HEVCVideoExtension'
-    'Microsoft.HEIFImageExtension', 'Microsoft.WebpImageExtension', 'Microsoft.WebMediaExtensions'
+    'Microsoft.HEIFImageExtension', 'Microsoft.WebpImageExtension'
 )
 foreach ($app in Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -notin $keep }) {
     $app.DisplayName
@@ -384,7 +374,7 @@ foreach ($app in Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayN
 }
 
 '--- capabilities'
-$gone = '^(App\.|Browser\.|Hello\.|Language\.(Handwriting|OCR|Speech|TextToSpeech)|MathRecognizer|Media\.|Microsoft\.Wallpapers|Microsoft\.Windows\.(PowerShell\.ISE|WordPad|MSPaint|Wifi\.Client)|OneCoreUAP\.OneSync|Print\.|XPS\.)'
+$gone = '^(App\.|Browser\.|Hello\.|Language\.(OCR|Speech|TextToSpeech)|MathRecognizer|Media\.|Microsoft\.Wallpapers|Microsoft\.Windows\.(PowerShell\.ISE|WordPad|MSPaint|Wifi\.Client|Ethernet\.Client)|OneCoreUAP\.OneSync|Print\.|Windows\.Kernel\.LA57|XPS\.)'
 foreach ($part in Get-WindowsCapability -Online -LimitAccess | Where-Object { $_.State -eq 'Installed' -and $_.Name -match $gone }) {
     $part.Name
     Remove-WindowsCapability -Online -Name $part.Name | Out-Null
@@ -394,7 +384,7 @@ foreach ($part in Get-WindowsCapability -Online -LimitAccess | Where-Object { $_
 $gone = @(
     'WorkFolders-Client', 'WCF-Services45', 'WCF-TCP-PortSharing45', 'WindowsMediaPlayer', 'Recall'
     'Printing-PrintToPDFServices-Features', 'Printing-XPSServices-Features', 'Printing-Foundation-InternetPrinting-Client', 'Printing-Foundation-Features'
-    'Microsoft-RemoteDesktopConnection', 'MSRDC-Infrastructure', 'SmbDirect', 'MicrosoftWindowsPowerShellV2Root'
+    'Microsoft-RemoteDesktopConnection', 'MSRDC-Infrastructure', 'SmbDirect', 'MicrosoftWindowsPowerShellV2Root', 'SearchEngine-Client-Package'
 )
 foreach ($part in Get-WindowsOptionalFeature -Online | Where-Object { $_.State -eq 'Enabled' -and $_.FeatureName -in $gone }) {
     $part.FeatureName
@@ -687,12 +677,6 @@ $scripts = @(
 	};
 	{
 		&amp; 'C:\Windows\Setup\Scripts\SetStartPins.ps1';
-	};
-	{
-		  reg.exe add "HKLM\System\CurrentControlSet\Control\DeviceGuard" /v "EnableVirtualizationBasedSecurity" /t REG_DWORD /d 0 /f;
-		  reg.exe add "HKLM\System\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Enabled" /t REG_DWORD /d 0 /f;
-		  reg.exe add "HKLM\System\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "EnabledBootId" /t REG_DWORD /d 0 /f;
-		  reg.exe add "HKLM\System\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "WasEnabledBy" /t REG_DWORD /d 0 /f;
 	};
 	{
 		reg.exe add "HKLM\System\CurrentControlSet\Control\Session Manager" /v "DisableWpbtExecution" /t REG_DWORD /d 1 /f;
