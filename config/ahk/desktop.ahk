@@ -33,7 +33,7 @@ Desktop(n, action, *) {
     catch
         try Manager(true), ComCall(action, Manager(), "ptr", Target(n))
         catch
-            return Send("^#{Left 3}" (n > 1 ? "^#{Right " (n - 1) "}" : ""))
+            return Send("^#{Left 9}" (n > 1 ? "^#{Right " (n - 1) "}" : ""))
     if action = 9
         FocusTop(), SetTimer(Stay, -100)
 

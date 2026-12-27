@@ -200,7 +200,7 @@ class Buds {
             return (this.picked := down & 0x8000, false)
         if !(down & 0x8001)
             return false
-        return !(y >= 0 && y < Bar.height && x >= this.spot.x && x < this.spot.x + this.spot.w || x >= this.left && x < this.left + this.wide && y >= Bar.height && y < Bar.height + this.canvas.h)
+        return !(y >= Bar.gap && y < Bar.foot && x >= Bar.gap + this.spot.x && x < Bar.gap + this.spot.x + this.spot.w || x >= this.left && x < this.left + this.wide && y >= Bar.foot && y < Bar.foot + this.canvas.h)
     }
 
     static Open() {
@@ -225,8 +225,8 @@ class Buds {
             (entry.Length) ? Line(entry*) : Split()
         if this.canvas.h != y + edge
             this.canvas.Size(this.wide, y + edge)
-        this.left := Max(0, Min(this.spot.x, A_ScreenWidth - this.wide)), this.canvas.Set(items)
-        this.canvas.gui.Show(Format("NA x{} y{} w{} h{}", this.left, Bar.height, this.wide, this.canvas.h))
+        this.left := Bar.gap + Max(0, Min(this.spot.x, Bar.wide - this.wide)), this.canvas.Set(items)
+        this.canvas.gui.Show(Format("NA x{} y{} w{} h{}", this.left, Bar.foot, this.wide, this.canvas.h))
 
         Put(item, x, wide, align, pad) => (item.x := x, item.y := y, item.w := wide, item.h := this.row, item.align := align, item.pad := pad, items.Push(item))
 

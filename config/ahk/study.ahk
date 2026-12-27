@@ -11,6 +11,8 @@ class Study {
     static Item() {
         part := StrSplit(this.text || "- 0 0 0", " ")
         min := part[1] = FormatTime(, "yyyy-MM-dd") ? Integer(part[2]) : 0, on := part[3] / 1000 > DateDiff(A_NowUTC, "19700101", "s")
+        if !min && !on
+            return 0
         time := min < 60 ? min "m" : min // 60 "h" (Mod(min, 60) ? Format("{:02}m", Mod(min, 60)) : "")
         return Label("study", time, this.ask, !on ? Nord.text : part[4] ? Nord.red : Nord.frost)
     }

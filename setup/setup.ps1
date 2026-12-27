@@ -104,12 +104,30 @@ foreach ($part in 'keep', 'apps', 'config', 'displays', 'windows') { . (Join-Pat
 
 $commands = [ordered]@{
     'all'        = 'everything'
-    'plan'       = 'show what all would do'
+    'plan'       = 'show what all would do, changes nothing'
     'windows'    = 'theme, tweaks, fonts, cursors'
     'apps'       = 'install or update apps'
-    'config'     = 'put configs in place'
+    'config'     = 'put configs in place, close librewolf first'
     'save'       = 'copy the live configs back into here'
+    'help'       = 'show this list'
 }
+$more = [ordered]@{
+    'apps zed mpv'    = 'only do the ones you name, works with windows, apps, config and save'
+    'config zed plan' = 'add plan to any command to see what it would do'
+}
+
+function Show-Help {
+    foreach ($list in $commands, $more) {
+        Write-Host ''
+        foreach ($name in $list.Keys) {
+            Write-Color "  setup $($name.PadRight(18))" text -NoNewline
+            Write-Color $list[$name] muted
+        }
+    }
+}
+
+$asks = 'help', '--help', '-help', '-h', '/h', '/?'
+if (-not $Command -or (@($Command) + $Names | Where-Object { $asks -contains $_ })) { Show-Help; exit }
 
 $Plan = $Command -eq 'plan' -or $Names -contains 'plan'
 if ($Command -eq 'plan') { $Command = 'all' }
@@ -117,11 +135,8 @@ $user = $Names | Where-Object { $_ -like 'user=*' }
 $Names = @($Names | Where-Object { $_ -and $_ -ne 'plan' -and $_ -notlike 'user=*' })
 
 if (-not $commands.Contains($Command)) {
-    Write-Host ''
-    foreach ($name in $commands.Keys) {
-        Write-Color "  setup $($name.PadRight(12))" text -NoNewline
-        Write-Color $commands[$name] muted
-    }
+    Write-Color "  no command called $Command" red
+    Show-Help
     exit 1
 }
 

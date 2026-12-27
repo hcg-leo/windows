@@ -1,5 +1,5 @@
 class Media {
-    static manager := 0, session := 0, task := 0, asked := "", title := ""
+    static manager := 0, session := 0, task := 0, asked := "", title := "", name := "", artist := "", on := false
 
     static Start() {
         name := this.Text("Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager")
@@ -18,11 +18,11 @@ class Media {
     }
 
     static Check() {
-        was := this.title
+        was := this.title this.on
         try this.Read()
         catch
-            this.task := 0, this.title := ""
-        return this.title != was
+            this.task := 0, this.title := this.name := this.artist := ""
+        return this.title this.on != was
     }
 
     static Read() {
@@ -30,17 +30,24 @@ class Media {
             return
         ComCall(6, this.manager, "ptr*", session := ComValue(13, 0))
         if !session.Ptr
-            return (this.task := 0, this.title := "")
+            return (this.task := 0, this.title := this.name := this.artist := "")
         ComCall(9, session, "ptr*", info := ComValue(13, 0)), ComCall(7, info, "int*", &state := 0)
-        if state != 4
-            return (this.task := 0, this.title := "")
+        this.session := session, this.on := state = 4
+        if !state
+            return (this.task := 0, this.title := this.name := this.artist := "")
         if this.task && this.Ready(this.task) {
             ComCall(8, this.task, "ptr*", facts := ComValue(13, 0)), this.task := 0
             title := this.Fact(facts, 6), artist := this.Fact(facts, 9)
-            this.title := StrLower(artist = "" || InStr(title, artist) ? title : artist " - " title)
+            this.name := StrLower(title), this.artist := artist = "" || InStr(title, artist) ? "" : StrLower(artist), this.title := this.name " " this.artist
         }
         if !this.task
             ComCall(7, session, "ptr*", task := ComValue(13, 0)), this.task := task
+    }
+
+    static Press(skip) {
+        try ComCall(skip ? 16 : 20, this.session, "ptr*", ComValue(13, 0))
+        for wait in [150, 500]
+            SetTimer(() => this.Check() && Bar.Refresh(), -wait)
     }
 
     static Ready(task) {

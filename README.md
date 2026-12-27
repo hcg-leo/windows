@@ -53,19 +53,11 @@ open a terminal in this folder and run
 ```
 .\setup all
 ```
-
-| command | what it does |
-| --- | --- |
-| setup all | everything
-| setup plan | changes nothing just a plan |
-| setup windows | theme, tweaks, fonts and cursors |
-| setup apps | install or update apps |
-| setup config | put configs in place, close librewolf first |
-| setup save | copy the live configs back into here |
+> or run .\setup help for the commands
 
 ## keybinds
 
-| key | what it does |
+| key | function |
 | --- | --- |
 | win | search apps, windows settings, the web and power options |
 | win enter | terminal |
@@ -75,12 +67,12 @@ open a terminal in this folder and run
 | win s | move window to other screen |
 | win drag | move window |
 | win right drag | resize window |
-| win 1 to 4 | go to desktop |
-| win shift 1 to 4 | move window to desktop |
+| win 1 to 0 | go to desktop, 0 is the tenth |
+| win shift 1 to 0 | move window to desktop |
 | win esc | normal taskbar and start menu, and back |
 | alt 1 to 9 | go to app on the bar |
 | click the song on the bar | pause and play |
-| middle click the song | skip it |
+| right click the song | skip it |
 | click study on the bar | start or stop the focus timer in obsidian |
 | win then enter | librewolf |
 | t and a task in search | add it to the obsidian to-do list |

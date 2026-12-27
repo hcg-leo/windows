@@ -18,6 +18,7 @@ Ready(), Buds.Start(), Media.Start(), Study.Check(), Bar.Start(), Level.Start(),
 Loop 9
     Hotkey("!" A_Index, ObjBindMethod(Bar, "Jump", A_Index))
 DllCall("SetWinEventHook", "uint", 3, "uint", 6, "ptr", 0, "ptr", CallbackCreate(Front, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
+DllCall("SetWinEventHook", "uint", 0xB, "uint", 0xB, "ptr", 0, "ptr", CallbackCreate(Dropped, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
 
 Front(hook, event, hwnd, *) {
     if event = 3 || event = 6
@@ -103,6 +104,26 @@ Track(hwnd) {
     static hooks := Map(), watch := CallbackCreate(Moved, "F")
     if !hooks.Has(pid := WinGetPID(hwnd))
         hooks[pid] := DllCall("SetWinEventHook", "uint", 0x800B, "uint", 0x800B, "ptr", 0, "ptr", watch, "uint", pid, "uint", 0, "uint", 2, "ptr")
+}
+
+Dropped(hook, event, hwnd, *) {
+    for wait in [60, 250]
+        SetTimer(Flush.Bind(hwnd), -wait)
+}
+
+Flush(hwnd) {
+    try {
+        flag := DllCall("GetProp", "ptr", hwnd, "str", "AltSnap-RFlag", "ptr")
+        if !(flag & 1) || !(flag & 0xFC) || WinGetMinMax(hwnd)
+            return
+        DllCall("dwmapi\DwmGetWindowAttribute", "ptr", hwnd, "int", 9, "ptr", seen := Buffer(16), "int", 16)
+        room := Area(hwnd), WinGetPos(&x, &y, &wide, &tall, hwnd), edges := [x, y, x + wide, y + tall], off := false
+        for i, edge in edges
+            if (space := Abs(NumGet(seen, 4 * i - 4, "int") - room[i])) && space <= Bar.gap // 2 + 1
+                edges[i] += i < 3 ? -space : space, off := true
+        if off
+            Place(hwnd, edges*)
+    }
 }
 
 Area(hwnd) {

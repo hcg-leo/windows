@@ -19,14 +19,14 @@ $^q::Send("^w")
 ~LWin::Interface() && Mask()
 ~LWin Up::(A_PriorKey = "LWin") && (hwnd := Interface()) && PostMessage(0x8002,,,, hwnd)
 
-Loop 4 {
-    Hotkey("#" A_Index, Desktop.Bind(A_Index, 9))
-    Hotkey("#+" A_Index, Desktop.Bind(A_Index, 10))
+Loop 10 {
+    Hotkey("#" Mod(A_Index, 10), Desktop.Bind(A_Index, 9))
+    Hotkey("#+" Mod(A_Index, 10), Desktop.Bind(A_Index, 10))
 }
 
 Ready()
-try Loop 4 {
-    DllCall("combase\WindowsCreateString", "wstr", String(A_Index), "uint", 1, "ptr*", &name := 0)
+try Loop 10 {
+    DllCall("combase\WindowsCreateString", "wstr", String(A_Index), "uint", StrLen(A_Index), "ptr*", &name := 0)
     ComCall(16, Manager(), "ptr", Target(A_Index), "ptr", name)
     DllCall("combase\WindowsDeleteString", "ptr", name)
 }
