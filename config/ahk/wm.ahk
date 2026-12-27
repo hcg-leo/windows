@@ -10,7 +10,8 @@ DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
 #q::WinActive("ahk_class Progman") || WinClose("A")
 #w::WinGetMinMax("A") = 1 ? WinRestore("A") : WinMaximize("A")
-#s::SendLevel(1), Send("#+{Right}")
+; the $ leaves win s registered to windows, which search needs
+$#s::SendLevel(1), Send("#+{Right}")
 #Enter::Terminal()
 #+t::Task()
 #HotIf WinActive("ahk_exe librewolf.exe")
@@ -20,11 +21,12 @@ $^q::Send("^w")
 #Escape::Swap()
 ~LWin:: {
     static snap := false
-    Mask()
+    if Interface()
+        Mask()
     if !snap
         snap := true, ProcessExist("AltSnap.exe") || Run('"' A_AppData '\AltSnap\AltSnap.exe"', A_AppData "\AltSnap")
 }
-~LWin Up::(A_PriorKey = "LWin") && Launcher.Toggle()
+~LWin Up::(A_PriorKey = "LWin") && Interface() && Launcher.Toggle()
 
 Loop 10 {
     Hotkey("#" Mod(A_Index, 10), Desktop.Bind(A_Index, 9))

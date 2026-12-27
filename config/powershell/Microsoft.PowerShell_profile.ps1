@@ -21,7 +21,7 @@ function prompt {
     $ok = $?
     $code = $global:LASTEXITCODE
     $e = [char]27
-    $path = $PWD.ProviderPath.Replace($HOME, '~')
+    $path = if ($PWD.ProviderPath -eq $HOME) { '~' } else { Split-Path $PWD.ProviderPath -Leaf }
     $color = if ($ok) { '136;192;208' } else { '191;97;106' }
     "$e[38;2;216;222;233m$path$e[38;2;123;136;161m$(Get-GitState) $e[38;2;${color}m>$e[0m "
     $global:LASTEXITCODE = $code
@@ -55,10 +55,10 @@ function zed {
 
 if (Get-Module PSReadLine) {
     Set-PSReadLineOption -BellStyle None -HistoryNoDuplicates -Colors @{
-        Command = [ConsoleColor]::Cyan; Parameter = [ConsoleColor]::Gray; Operator = [ConsoleColor]::Gray
-        String = [ConsoleColor]::Green; Number = [ConsoleColor]::Magenta; Variable = [ConsoleColor]::White
-        Keyword = [ConsoleColor]::Blue; Type = [ConsoleColor]::DarkCyan; Comment = [ConsoleColor]::DarkGray
-        Error = [ConsoleColor]::Red; Default = [ConsoleColor]::White
+        Command = [ConsoleColor]::White; Parameter = [ConsoleColor]::Gray; Operator = [ConsoleColor]::Gray
+        String = [ConsoleColor]::Cyan; Number = [ConsoleColor]::Gray; Variable = [ConsoleColor]::Gray
+        Keyword = [ConsoleColor]::White; Type = [ConsoleColor]::Gray; Member = [ConsoleColor]::Gray
+        Comment = [ConsoleColor]::DarkGray; Error = [ConsoleColor]::Red; Default = [ConsoleColor]::Gray
     }
     Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
     Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward

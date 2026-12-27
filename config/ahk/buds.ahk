@@ -1,9 +1,9 @@
 class Buds {
     static home := EnvGet("LOCALAPPDATA") "\WPods", log := this.home "\logs\wpods.log", settings := this.home "\settings.json"
     static exe := EnvGet("ProgramFiles") "\WPods\WPods.exe", here := FileExist(this.exe) != ""
-    static modes := ["off", "noise cancelling", "transparency", "adaptive"], kinds := ["off", "noiseCancellation", "transparency", "adaptive"], order := [4, 2, 3]
+    static modes := ["× off", "● noise cancelling", "○ transparency", "◐ adaptive"], kinds := ["off", "noiseCancellation", "transparency", "adaptive"], order := [4, 2, 3]
     static host := 0, main := 0, hook := 0, at := 0, linked := false, power := Map(), mode := 0, aware := "", facts := "", ids := Map(), stamp := ""
-    static spot := 0, shown := false, lid := false, told := false, asked := 0, front := 0, flash := 0, until := 0, trying := 0, send := 0, picked := false, tick := ObjBindMethod(this, "Watch"), wide := Px(390), row := Px(30)
+    static spot := 0, shown := false, lid := false, told := false, asked := 0, front := 0, flash := 0, until := 0, trying := 0, send := 0, picked := false, more := false, tick := ObjBindMethod(this, "Watch"), wide := Px(430), row := Px(30)
 
     static Start() {
         if !this.here
@@ -207,7 +207,8 @@ class Buds {
     }
 
     static Open() {
-        this.shown := true, this.front := WinExist("A"), this.flash := 0, this.Outside(), Bar.Refresh(), this.Fill(), SetTimer(this.tick, 60)
+        Critical
+        this.shown := true, this.more := false, this.front := WinExist("A"), this.flash := 0, this.Outside(), Bar.Refresh(), this.Fill(), SetTimer(this.tick, 60)
     }
 
     static Close() => (this.shown := false, this.canvas.gui.Hide(), Bar.Refresh())
@@ -215,17 +216,20 @@ class Buds {
     static Rows() {
         aware := this.aware = "" ? this.Fact("conversationAwareness") : this.aware, mic := Map("voiceisolation", "voice", "widespectrum", "wide").Get(this.Fact("micMode"), "standard")
         return [["conversation", aware, "conversation.on"], ["low latency", this.Fact("lowLatency"), "lowLatency.on"], ["hands free", this.Fact("disableHandsFree") = "true" ? "false" : "true", "handsFree.on"],
-            ["mic", mic, "mic.cycle"], ["mic low latency", this.Fact("lowLatencyMic"), "lowLatencyMic.on"], [],
-            ["all settings", ">", (*) => this.Window()], ["disconnect", "", "connection.on"]]
+            ["mic", mic, "mic.cycle"], ["mic low latency", this.Fact("lowLatencyMic"), "lowLatencyMic.on"]]
     }
 
     static Fill() {
         edge := Px(6), full := this.wide - 2 * edge, items := [], y := edge, modes := []
-        for index in this.order
-            modes.Push([this.modes[index], index = this.mode ? (*) => 0 : "noise." this.kinds[index], index = this.mode])
-        Across(modes), Split()
-        for entry in this.Rows()
-            (entry.Length) ? Line(entry*) : Split()
+        if this.more {
+            for entry in this.Rows()
+                Line(entry*)
+            Split(), Across([["back", (*) => this.Turn(false), false], ["all settings", (*) => this.Window(), false]])
+        } else {
+            for index in this.order
+                modes.Push([this.modes[index], index = this.mode ? (*) => 0 : "noise." this.kinds[index], index = this.mode])
+            Across(modes), Split(), Across([["settings", (*) => this.Turn(true), false], ["disconnect", "connection.on", false]])
+        }
         if this.canvas.h != y + edge
             this.canvas.Size(this.wide, y + edge)
         this.left := Bar.gap + Max(0, Min(this.spot.x, Bar.wide - this.wide)), this.canvas.Set(items)
@@ -238,10 +242,10 @@ class Buds {
             rule.y += Px(6), rule.h := 1, y += Px(13)
         }
 
-        Line(name, value, action := "") {
+        Line(name, value, action) {
             value := value = "true" ? "on" : value = "false" ? "off" : value
-            Put(Cell(name, Nord.text, action ? ObjBindMethod(this, "Pick", action) : ""), edge, full, 0, Px(12))
-            Put(Cell(value, action = "" || value = "off" || value = ">" ? Nord.faint : Nord.frost), edge, full, 2, Px(12)), y += this.row
+            Put(Cell(name, Nord.text, ObjBindMethod(this, "Pick", action)), edge, full, 0, Px(12))
+            Put(Cell(value, value = "off" ? Nord.faint : Nord.frost), edge, full, 2, Px(12)), y += this.row
         }
 
         Across(list) {
@@ -256,6 +260,8 @@ class Buds {
             y += this.row
         }
     }
+
+    static Turn(more) => (this.more := more, this.Fill())
 
     static Window() {
         this.Close()
