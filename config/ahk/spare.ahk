@@ -1,5 +1,5 @@
 class Spare {
-    static all := [], loading := 0, front := 0, hooks := [], quiet := ObjBindMethod(this, "Settle")
+    static all := [], loading := 0, front := 0, hooks := [], until := 0, quiet := ObjBindMethod(this, "Settle"), fill := ObjBindMethod(this, "Look")
     static spy := CallbackCreate((hook, event, hwnd, object, *) => object || (was := DetectHiddenWindows(true), Spare.Seen(event, hwnd), DetectHiddenWindows(was)), "F", 7)
 
     static Start() {
@@ -14,27 +14,30 @@ class Spare {
                 "obsidian", {exe: "Obsidian.exe", kind: "Chrome_WidgetWin_1", many: false, path: EnvGet("LOCALAPPDATA") "\Programs\Obsidian\Obsidian.exe"})[name])
         for app in this.all
             app.hwnd := app.after := 0, app.want := app.used := false, app.hooks := []
-        OnMessage(0x8003, (number, *) => this.Give(number))
         OnExit((*) => this.Clear())
-        SetTimer(ObjBindMethod(this, "Fill"), 250)
+        this.Wake()
     }
 
-    static Fill() {
+    static Wake() => (this.until := A_TickCount + 10000, SetTimer(this.fill, 500))
+
+    static Look() {
         for app in this.all
-            if !app.used && ProcessExist(app.exe) && WinExist("ahk_class " app.kind " ahk_exe " app.exe)
+            if !app.used && WinExist("ahk_class " app.kind " ahk_exe " app.exe)
                 app.used := true
-        if this.loading || A_TimeIdle < 1500
-            return
+        busy := this.loading || A_TimeIdle < 1500, left := A_TickCount < this.until
         for app in this.all {
-            if !app.used || DllCall("IsWindow", "ptr", app.hwnd) || A_TickCount < app.after || !FileExist(app.path)
+            if !app.used || DllCall("IsWindow", "ptr", app.hwnd)
                 continue
             if app.hwnd
                 this.Forget(app)
             if !app.many && ProcessExist(app.exe)
-                app.after := A_TickCount + 1500
-            else if !DllCall("shell32\SHQueryUserNotificationState", "int*", &state := 0) && state != 2 && state != 3 && state != 4
+                continue
+            left := true
+            if !busy && A_TickCount >= app.after && FileExist(app.path) && !DllCall("shell32\SHQueryUserNotificationState", "int*", &state := 0) && state != 2 && state != 3 && state != 4
                 return this.Load(app)
         }
+        if !left
+            SetTimer(this.fill, 0)
     }
 
     static Load(app) {
@@ -139,7 +142,7 @@ class Spare {
         DllCall("AttachThreadInput", "uint", mine, "uint", thread, "int", 0)
     }
 
-    static Forget(app) => (app.hwnd := 0, app.want := false, app.hooks := this.Unhook(app.hooks))
+    static Forget(app) => (app.hwnd := 0, app.want := false, app.hooks := this.Unhook(app.hooks), this.Wake())
 
     static Drop(app) {
         if this.loading = app

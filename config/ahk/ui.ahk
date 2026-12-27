@@ -8,13 +8,12 @@ Thread "Interrupt", 0
 ProcessSetPriority "High"
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
-OnMessage(0x8002, (*) => Launcher.Toggle())
+Study.Check(), Bar.Start(), Level.Start(), Buds.Start(), Media.Start(), Bar.Refresh(true)
 DetectHiddenWindows true
 for hwnd in WinGetList()
     if DllCall("IsWindowVisible", "ptr", hwnd)
         Square(hwnd), Bare(hwnd)
 DetectHiddenWindows false
-Ready(), Buds.Start(), Media.Start(), Study.Check(), Bar.Start(), Level.Start(), Launcher.Start()
 Loop 9
     Hotkey("!" A_Index, ObjBindMethod(Bar, "Jump", A_Index))
 DllCall("SetWinEventHook", "uint", 3, "uint", 6, "ptr", 0, "ptr", CallbackCreate(Front, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
@@ -24,24 +23,13 @@ Front(hook, event, hwnd, *) {
     if event = 3 || event = 6
         Square(hwnd), SetTimer(Square.Bind(hwnd), -300)
     if event = 3 {
-        Bar.Changed(), Launcher.Keep(), Bare(hwnd)
+        Bar.Changed(), Bare(hwnd)
         if hwnd = Tray()
             SetTimer(Settle, -1)
     }
 }
 
 Settle() => DllCall("GetForegroundWindow", "ptr") = Tray() && FocusTop()
-
-Welcome(hwnd) {
-    front := DllCall("GetForegroundWindow", "ptr")
-    if front = hwnd || !Bar.Shown(hwnd, 0, true)
-        return
-    try empty := !front || WinGetClass(front) ~= "^(Shell_TrayWnd|Progman|WorkerW)$"
-    catch
-        empty := true
-    if empty || front = Launcher.back && A_TickCount < Launcher.fresh
-        Focus(hwnd)
-}
 
 Bare(hwnd) {
     try {
@@ -142,10 +130,9 @@ Place(hwnd, x, y, right, bottom) => DllCall("SetWindowPos", "ptr", hwnd, "ptr", 
 Square(hwnd) => DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 33, "int*", 1, "int", 4)
 
 #Include desktop.ahk
+#Include canvas.ahk
 #Include bar.ahk
 #Include buds.ahk
 #Include media.ahk
 #Include study.ahk
 #Include level.ahk
-#Include launcher.ahk
-#Include pages.ahk

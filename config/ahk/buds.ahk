@@ -12,7 +12,9 @@ class Buds {
         HotIf((*) => this.shown)
         Hotkey("Escape", (*) => this.Close())
         HotIf()
-        SetTimer(ObjBindMethod(this, "Glance"), 50)
+        SetTimer(ObjBindMethod(this, "Glance"), 500)
+        if !ProcessExist("WPods.exe")
+            try RunWait("sc.exe start WPodsService",, "Hide"), Run('"' this.exe '" --startup')
     }
 
     static Glance() => this.host && this.Check() && Bar.Refresh()
@@ -40,13 +42,14 @@ class Buds {
 
     static Find() {
         this.host := this.main := window := this.at := 0, this.linked := false
-        while window := DllCall("FindWindowEx", "ptr", 0, "ptr", window, "ptr", 0, "str", "WPods", "ptr") {
-            style := DllCall("GetWindowLong", "ptr", window, "int", -20)
-            if style & 0x80
-                this.host := window
-            else if style & 0x40000
-                this.main := window
-        }
+        for title in ["WPods", "airpods"]
+            while window := DllCall("FindWindowEx", "ptr", 0, "ptr", window, "ptr", 0, "str", title, "ptr") {
+                style := DllCall("GetWindowLong", "ptr", window, "int", -20)
+                if style & 0x80
+                    this.host := window
+                else if style & 0x40000
+                    this.main := window
+            }
         DllCall("UnhookWinEvent", "ptr", this.hook), this.hook := 0
         if !this.host
             return

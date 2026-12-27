@@ -1,6 +1,6 @@
 class Launcher {
     static apps := [], pages := [], count := 0, loaded := 0, back := 0, aim := 0, guard := 0, hold := 0, fresh := 0, busy := false, found := [], picked := 1, armed := "", said := "", rows := 6, uses := "HKCU\Software\wm"
-    static never := "uninstall|\bhelp\b|manual|faqs|release notes|documentation|website|^sample|getting started|user guide|^tools for|reset preferences|module docs"
+    static never := "uninstall|\bhelp\b|manual|faqs|release notes|documentation|website|^sample|getting started|user guide|^tools for|reset preferences|module docs|^wpods$"
     static junk := "^(7-zip|access$|altsnap|application verifier|autohotkey|character map|click to do|component services|debuggable|defragment|developer |e-book viewer|edit e-book|get |git |idle|iscsi|librewolf (private|winupdater)|live captions|lrf|magnifier|narrator|nasm|odbc|office language|on-screen|performance monitor|python|recovery|resource monitor|run$|skype|spreadsheet compare|steps recorder|system (configuration|information)|telemetry|usbip|visual studio|vlc .*(skinned|reset)|voice access|windows (app cert|back up|defender|memory|powershell|software|tools)|x64|x86)"
     static width := Px(420), row := Px(30), top := Px(40), quick := "librewolf", pins := ["librewolf", "discord", "terminal", "zed", "obsidian", "file explorer", "settings"]
     static power := Map("lock", (*) => DllCall("LockWorkStation"), "sleep", (*) => DllCall("powrprof\SetSuspendState", "int", 0, "int", 0, "int", 0),
@@ -20,11 +20,14 @@ class Launcher {
                 Hotkey(key, action)
         Hotkey("^Backspace", (*) => Send("^+{Left}{Delete}"))
         HotIf()
-        this.pages := Pages(), this.Load()
+        DllCall("SetWinEventHook", "uint", 3, "uint", 3, "ptr", 0, "ptr", CallbackCreate((*) => Launcher.Keep(), "F", 7), "uint", 0, "uint", 0, "uint", 2, "ptr")
+        SetTimer(ObjBindMethod(this, "Load"), -3000)
     }
 
     static Load() {
         static folder := ComObject("Shell.Application").NameSpace("shell:AppsFolder")
+        if !this.pages.Length
+            this.pages := Pages()
         list := folder.Items
         this.loaded := A_TickCount
         if list.Count = this.count
@@ -55,7 +58,7 @@ class Launcher {
     }
 
     static Open() {
-        this.Shut(), this.back := this.Windows() || WinActive("ahk_id " Bar.canvas.hwnd) ? 0 : WinExist("A"), this.box.Value := "", this.picked := 1, this.armed := this.said := ""
+        this.Shut(), this.back := this.Windows() || WinActive("ahk_class AutoHotkeyGUI") ? 0 : WinExist("A"), this.box.Value := "", this.picked := 1, this.armed := this.said := ""
         this.Fill()
         this.Show()
         this.aim := this.canvas.hwnd, this.guard := A_TickCount + 600
@@ -242,10 +245,9 @@ class Launcher {
     }
 
     static Ready(name) {
-        DetectHiddenWindows true
-        for index, spare in Spares()
-            if spare = name
-                try return SendMessage(0x8003, index,,, A_ScriptDir "\wm.ahk ahk_class AutoHotkey",,,, 500)
+        for index, app in Spares()
+            if app = name
+                return Spare.Give(index)
         return false
     }
 

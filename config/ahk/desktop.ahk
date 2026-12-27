@@ -79,3 +79,17 @@ FocusTop() {
     }
     Focus(WinExist("ahk_class Progman"))
 }
+
+Shown(hwnd, cloak := 0, bare := false) {
+    if DllCall("GetProp", "ptr", hwnd, "str", "spare", "ptr")
+        return false
+    try {
+        if !DllCall("IsWindowVisible", "ptr", hwnd) || (style := WinGetExStyle(hwnd)) & 0x80 || !bare && WinGetTitle(hwnd) = "" || WinGetClass(hwnd) = "Progman"
+            return false
+        if DllCall("GetWindow", "ptr", hwnd, "uint", 4, "ptr") && !(style & 0x40000)
+            return false
+        DllCall("dwmapi\DwmGetWindowAttribute", "ptr", hwnd, "int", 14, "int*", &hidden := 0, "int", 4)
+        return !hidden || hidden = cloak
+    }
+    return false
+}
