@@ -10,7 +10,6 @@ DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
 #q::WinActive("ahk_class Progman") || WinClose("A")
 #w::WinGetMinMax("A") = 1 ? WinRestore("A") : WinMaximize("A")
-; the $ leaves win s registered to windows, which search needs
 $#s::SendLevel(1), Send("#+{Right}")
 #Enter::Terminal()
 #+t::Task()
@@ -32,12 +31,9 @@ Loop 10 {
     Hotkey("#" Mod(A_Index, 10), Desktop.Bind(A_Index, 9))
     Hotkey("#+" Mod(A_Index, 10), Desktop.Bind(A_Index, 10))
 }
-HotIf((*) => !Interface())
-Loop 9
-    Hotkey("!" A_Index, Jump.Bind(A_Index))
-HotIf()
 
 Ready(), Launcher.Start(), Spare.Start()
+SetTimer(() => ProcessClose("CrossDeviceResume.exe"), -60000)
 OnMessage(DllCall("RegisterWindowMessage", "str", "SHELLHOOK"), Shell)
 DllCall("RegisterShellHookWindow", "ptr", A_ScriptHwnd)
 try Loop 10 {
@@ -65,22 +61,6 @@ Welcome(hwnd) {
         Focus(hwnd)
 }
 
-Jump(n, *) {
-    static order := []
-    open := Map(), next := []
-    for hwnd in WinGetList()
-        if Shown(hwnd)
-            open[hwnd] := true
-    for hwnd in order
-        if open.Has(hwnd)
-            next.Push(hwnd), open.Delete(hwnd)
-    for hwnd in open
-        next.Push(hwnd)
-    order := next
-    if n <= order.Length
-        Strike(0xE8), Focus(order[n])
-}
-
 Swap() {
     if !(hwnd := Interface())
         return Run('"' A_AhkPath '" ui.ahk', A_ScriptDir)
@@ -96,7 +76,7 @@ Swap() {
     NumPut("uint", 48, data := Buffer(48, 0)), NumPut("ptr", Tray(), data, 8)
     DllCall("shell32\SHAppBarMessage", "uint", 10, "ptr", data)
     try WinSetExStyle("-0x20", Tray()), WinSetTransparent("Off", Tray())
-    popup := 0
+    Veil("Off"), popup := 0
     while popup := DllCall("FindWindowEx", "ptr", 0, "ptr", popup, "str", "XamlExplorerHostIslandWindow", "ptr", 0, "ptr")
         if WinGetExStyle(popup) & 0x8000000
             WinSetTransparent("Off", popup)

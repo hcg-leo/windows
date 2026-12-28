@@ -8,14 +8,12 @@ Thread "Interrupt", 0
 ProcessSetPriority "High"
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
-Study.Check(), Bar.Start(), Level.Start(), Buds.Start(), Media.Start(), Bar.Refresh(true)
+Bar.Start(), Study.Start(), Level.Start(), Buds.Start(), Media.Start()
 DetectHiddenWindows true
 for hwnd in WinGetList()
     if DllCall("IsWindowVisible", "ptr", hwnd)
         Square(hwnd), Bare(hwnd)
 DetectHiddenWindows false
-Loop 9
-    Hotkey("!" A_Index, ObjBindMethod(Bar, "Jump", A_Index))
 DllCall("SetWinEventHook", "uint", 3, "uint", 6, "ptr", 0, "ptr", CallbackCreate(Front, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
 DllCall("SetWinEventHook", "uint", 0xB, "uint", 0xB, "ptr", 0, "ptr", CallbackCreate(Dropped, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
 
@@ -23,7 +21,7 @@ Front(hook, event, hwnd, *) {
     if event = 3 || event = 6
         Square(hwnd), SetTimer(Square.Bind(hwnd), -300)
     if event = 3 {
-        Bar.Changed(), Bare(hwnd)
+        Bar.Name(), Bar.Seen(hwnd), Bare(hwnd)
         if hwnd = Tray()
             SetTimer(Settle, -1)
     }
@@ -34,7 +32,7 @@ Settle() => DllCall("GetForegroundWindow", "ptr") = Tray() && FocusTop()
 Bare(hwnd) {
     try {
         style := WinGetStyle(hwnd)
-        if style & 0x40020000 != 0x20000 || (state := WinGetMinMax(hwnd)) = -1 || !Bar.Shown(hwnd, 2, true)
+        if style & 0x40020000 != 0x20000 || (state := WinGetMinMax(hwnd)) = -1 || !Shown(hwnd, 2, true)
             return
         if style & 0xC00000 != 0xC00000
             return Mine(hwnd) && (Track(hwnd), state && Fit(hwnd))
@@ -129,6 +127,7 @@ Place(hwnd, x, y, right, bottom) => DllCall("SetWindowPos", "ptr", hwnd, "ptr", 
 
 Square(hwnd) => DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 33, "int*", 1, "int", 4)
 
+#Include events.ahk
 #Include desktop.ahk
 #Include canvas.ahk
 #Include bar.ahk

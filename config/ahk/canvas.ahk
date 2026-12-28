@@ -1,17 +1,20 @@
 class Nord {
     static bg := 0x2e3440, line := 0x3b4252, press := 0x434c5e, faint := 0x7b88a1
-    static edge := 0x4c566a, text := 0xd8dee9, bright := 0xeceff4, frost := 0x88c0d0, red := 0xbf616a
+    static edge := 0x4c566a, dim := 0x616e88, soft := 0x9aa5ba, text := 0xd8dee9, bright := 0xeceff4, frost := 0x88c0d0, red := 0xbf616a
 }
 
-Px(size) => Round(size * A_ScreenDPI / 115.2)
+Density() => (DllCall("shcore\GetDpiForMonitor", "ptr", DllCall("MonitorFromPoint", "int64", 0, "uint", 1, "ptr"), "int", 0, "uint*", &dpi := 96, "uint*", 0), dpi)
 
-Cell(text, ink, click := "", back := "") => {x: 0, y: 0, w: 0, h: 0, pad: 0, align: 1, text: String(text), ink: ink, click: click, back: back, roman: 0}
+Px(size) {
+    static dpi := Density()
+    return Round(size * dpi / 115.2)
+}
 
-Label(name, value, click, ink := Nord.text) => (item := Cell(name " " value, ink, click), item.parts := [[name " ", Nord.faint], [String(value), ink]], item)
+Cell(text, ink, click := "", back := "") => {x: 0, y: 0, w: 0, h: 0, pad: 0, align: 1, text: String(text), ink: ink, click: click, back: back, roman: false}
 
 class Canvas {
     static all := Map()
-    items := [], hover := 0, mouse := -1, shown := "", edge := 0, flat := false
+    items := [], hover := 0, mouse := -1, moved := () => 0, shown := "", edge := Nord.bg, long := 0
 
     static __New() {
         for number, name in Map(0x0F, "Paint", 0x14, "Keep", 0x21, "Still", 0x200, "Move", 0x2A3, "Leave", 0x201, "Click", 0x203, "Click", 0x204, "Other", 0x206, "Other", 0x207, "Click", 0x209, "Click")
@@ -27,9 +30,9 @@ class Canvas {
         this.gui := Gui("-Caption +ToolWindow +AlwaysOnTop -DPIScale +0x02000000 " options)
         this.gui.BackColor := Format("{:06x}", Nord.bg)
         this.hwnd := this.gui.Hwnd, this.passive := InStr(options, "E0x08000000")
-        font := this.plain := this.Font("Geist Mono", 13.2), this.roman := this.Font("Xanh Mono", 17, 700, true)
+        this.font := this.Face("Geist Mono", 13.2), this.roman := this.Face("Xanh Mono", 19, true)
         this.page := DllCall("CreateCompatibleDC", "ptr", 0, "ptr")
-        DllCall("SelectObject", "ptr", this.page, "ptr", font), DllCall("SetBkMode", "ptr", this.page, "int", 1)
+        this.Use(this.font), DllCall("SetBkMode", "ptr", this.page, "int", 1)
         this.brush := DllCall("GetStockObject", "int", 18, "ptr")
         DllCall("GetTextExtentPoint32", "ptr", this.page, "str", "0000000000", "int", 10, "ptr", size := Buffer(8))
         this.tall := NumGet(size, 4, "int")
@@ -37,7 +40,9 @@ class Canvas {
         Canvas.all[this.hwnd] := this
     }
 
-    Font(name, size, weight := 400, slant := false) => DllCall("CreateFont", "int", -Px(size), "int", 0, "int", 0, "int", 0, "int", weight, "uint", slant, "uint", 0, "uint", 0, "uint", 1, "uint", 0, "uint", 0, "uint", 5, "uint", 0, "str", name, "ptr")
+    Face(name, size, slant := false) => DllCall("CreateFont", "int", -Px(size), "int", 0, "int", 0, "int", 0, "int", 400, "uint", slant, "uint", 0, "uint", 0, "uint", 1, "uint", 0, "uint", 0, "uint", 5, "uint", 0, "str", name, "ptr")
+
+    Use(font) => DllCall("SelectObject", "ptr", this.page, "ptr", font)
 
     Size(w, h) {
         screen := DllCall("GetDC", "ptr", 0, "ptr"), bitmap := DllCall("CreateCompatibleBitmap", "ptr", screen, "int", w, "int", h, "ptr")
@@ -46,7 +51,7 @@ class Canvas {
         this.w := w, this.h := h, this.shown := "new"
     }
 
-    Width(text, font := this.plain) => (DllCall("SelectObject", "ptr", this.page, "ptr", font), DllCall("GetTextExtentPoint32", "ptr", this.page, "str", text, "int", StrLen(text), "ptr", size := Buffer(8)), DllCall("SelectObject", "ptr", this.page, "ptr", this.plain), NumGet(size, "int"))
+    Width(text, font := this.font) => (this.Use(font), DllCall("GetTextExtentPoint32", "ptr", this.page, "str", text, "int", StrLen(text), "ptr", size := Buffer(8)), this.Use(this.font), NumGet(size, "int"))
 
     Set(items) {
         look := ""
@@ -58,32 +63,33 @@ class Canvas {
     }
 
     Draw() {
-        this.Fill(0, 0, this.w, this.h, this.edge || Nord.bg)
-        if this.edge
-            this.Fill(1, 1, this.w - 2, this.h - 2, Nord.bg)
+        this.Fill(0, 0, this.w, this.h, this.edge), this.Fill(1, 1, this.w - 2, this.h - 2, Nord.bg)
         for index, item in this.items
             this.Put(index, item)
-        this.Show(0, 0, this.w, this.h)
+        this.Fill(0, this.h - 2, this.long, 2, Nord.frost), this.Show(0, 0, this.w, this.h)
+    }
+
+    Line(long) {
+        was := this.long, this.long := long
+        if long != was
+            this.Draw()
     }
 
     Put(index, item) {
-        lit := index = this.hover && item.back = "", back := lit && !this.flat ? Nord.line : item.back, ink := lit && this.flat ? Nord.bright : ""
+        back := index = this.hover && item.back = "" ? Nord.line : item.back
         if back != ""
             this.Fill(item.x, item.y, item.w, item.h, back)
         if item.HasOwnProp("parts")
-            return this.Parts(item, ink)
-        if item.roman
-            DllCall("SelectObject", "ptr", this.page, "ptr", this.roman)
-        DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(ink || item.ink))
-        DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", (item.roman ? 0x924 : 0x8824) | item.align)
-        if item.roman
-            DllCall("SelectObject", "ptr", this.page, "ptr", this.plain)
+            return this.Parts(item)
+        this.Use(item.roman ? this.roman : this.font), DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(item.ink))
+        DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", 0x8924 | item.align)
+        this.Use(this.font)
     }
 
-    Parts(item, ink := "") {
+    Parts(item) {
         x := item.x + (item.w - this.Width(item.text)) / 2
         for part in item.parts {
-            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(ink || part[2]))
+            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(part[2]))
             DllCall("DrawText", "ptr", this.page, "str", part[1], "int", -1, "ptr", this.Area(Round(x), item.y, item.w, item.h), "uint", 0x824)
             x += this.Width(part[1])
         }
@@ -120,15 +126,15 @@ class Canvas {
     Still(*) => this.passive ? 3 : ""
 
     Move(wide, long, *) {
-        this.mouse := long
-        if (hover := this.At(long)) = this.hover
+        came := this.mouse = -1, this.mouse := long
+        if (hover := this.At(long)) = this.hover && !came
             return
-        this.hover := hover, this.Draw()
+        this.hover := hover, this.Draw(), act := this.moved, act()
         NumPut("uint", 24, "uint", 2, "ptr", this.hwnd, "uint", 0, track := Buffer(24, 0))
         DllCall("TrackMouseEvent", "ptr", track)
     }
 
-    Leave(*) => (this.mouse := -1, this.hover := 0, this.Draw())
+    Leave(*) => (this.mouse := -1, this.hover := 0, this.Draw(), act := this.moved, act())
 
     Click(wide, long, number) {
         if index := this.At(long)

@@ -22,7 +22,6 @@ graphics settings|ms-settings:display-advancedgraphics|gpu performance vrr
 sound settings|ms-settings:sound|audio volume speakers microphone output input headphones
 volume mixer|ms-settings:apps-volume|sound audio app
 sound devices|mmsys.cpl|audio playback recording properties microphone speakers
-notification settings|ms-settings:notifications|alerts banners
 focus settings|ms-settings:quiethours|do not disturb quiet
 power settings|ms-settings:powersleep|battery sleep screen timeout lid energy
 power plans|powercfg.cpl|battery options performance lid button
@@ -62,7 +61,6 @@ date and time settings|ms-settings:dateandtime|clock timezone zone
 language settings|ms-settings:regionlanguage|keyboard layout input
 region settings|ms-settings:regionformatting|format country date
 game mode settings|ms-settings:gaming-gamemode|gaming performance
-game bar settings|ms-settings:gaming-gamebar|gaming controller xbox
 capture settings|ms-settings:gaming-gamedvr|recording clips game
 text size settings|ms-settings:easeofaccess-display|font bigger accessibility
 visual effects settings|ms-settings:easeofaccess-visualeffects|animations transparency scrollbars accessibility
@@ -73,12 +71,14 @@ location settings|ms-settings:privacy-location|privacy gps
 microphone privacy|ms-settings:privacy-microphone|permissions access
 camera privacy|ms-settings:privacy-webcam|permissions access webcam
 search settings|ms-settings:search|indexing history
-windows update|ms-settings:windowsupdate|check updates
-windows update history|ms-settings:windowsupdate-history|installed uninstall
 security settings|ms-settings:windowsdefender|virus antivirus defender protection
 developer settings|ms-settings:developers|mode sudo
 device manager|devmgmt.msc|drivers hardware
 disk management|diskmgmt.msc|partition drive format volume
+registry editor|regedit.exe|regedit keys
+services|services.msc|start stop
+task scheduler|taskschd.msc|schedule tasks
+event viewer|eventvwr.msc|logs errors crash
 environment variables|rundll32.exe sysdm.cpl,EditEnvironmentVariables|path
 system properties|sysdm.cpl|advanced performance restore remote
     )"

@@ -80,6 +80,13 @@ FocusTop() {
     Focus(WinExist("ahk_class Progman"))
 }
 
+Veil(alpha) {
+    menu := 0
+    while menu := DllCall("FindWindowEx", "ptr", 0, "ptr", menu, "str", "Windows.UI.Core.CoreWindow", "ptr", 0, "ptr")
+        try if WinGetProcessName(menu) ~= "^(StartMenuExperience|Search)Host"
+            WinSetTransparent(alpha, menu)
+}
+
 Shown(hwnd, cloak := 0, bare := false) {
     if DllCall("GetProp", "ptr", hwnd, "str", "spare", "ptr")
         return false

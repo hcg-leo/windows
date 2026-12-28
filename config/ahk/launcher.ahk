@@ -1,18 +1,19 @@
 class Launcher {
     static apps := [], pages := [], count := 0, loaded := 0, back := 0, aim := 0, guard := 0, hold := 0, fresh := 0, busy := false, found := [], picked := 1, armed := "", said := "", rows := 6, uses := "HKCU\Software\wm"
-    static never := "uninstall|\bhelp\b|manual|faqs|release notes|documentation|website|^sample|getting started|user guide|^tools for|reset preferences|module docs|^wpods$"
-    static junk := "^(7-zip|access$|altsnap|application verifier|autohotkey|character map|click to do|component services|debuggable|defragment|developer |e-book viewer|edit e-book|get |git |idle|iscsi|librewolf (private|winupdater)|live captions|lrf|magnifier|narrator|nasm|odbc|office language|on-screen|performance monitor|python|recovery|resource monitor|run$|skype|spreadsheet compare|steps recorder|system (configuration|information)|telemetry|usbip|visual studio|vlc .*(skinned|reset)|voice access|windows (app cert|back up|defender|memory|powershell|software|tools)|x64|x86)"
+    static never := "uninstall|\bhelp\b|manual|release notes|documentation|website|^(wpods|airpods)$", junk := "^(7-zip|click to do|get started|windows (back up|tools))"
     static width := Px(420), row := Px(30), top := Px(40), quick := "librewolf", pins := ["librewolf", "discord", "terminal", "zed", "obsidian", "file explorer", "settings"]
     static power := Map("lock", (*) => DllCall("LockWorkStation"), "sleep", (*) => DllCall("powrprof\SetSuspendState", "int", 0, "int", 0, "int", 0),
         "sign out", (*) => Shutdown(0), "restart", (*) => Shutdown(2), "shut down", (*) => Shutdown(9))
 
     static Start() {
         this.canvas := Canvas(this.width, this.top), this.canvas.edge := Nord.edge
-        this.canvas.gui.SetFont("s9 c" Format("{:06x}", Nord.bright), "Geist Mono")
+        this.canvas.gui.SetFont("c" Format("{:06x}", Nord.bright))
         this.box := this.canvas.gui.AddEdit(Format("-E0x200 -Multi x{} y{} w{} r1 Background{:06x}", Px(14), Px(12), this.width - Px(28), Nord.bg))
-        SendMessage(0x30, this.canvas.plain, 1, this.box), SendMessage(0xD3, 3, 0, this.box)
+        SendMessage(0x30, this.canvas.font, 1, this.box), SendMessage(0xD3, 3, 0, this.box)
         this.box.Move(Px(14), (this.top - this.canvas.tall) // 2, this.width - Px(28), this.canvas.tall)
         this.box.OnEvent("Change", (*) => (this.picked := 1, this.armed := this.said := "", this.Fill()))
+        dpi := Density(), scaled := () => Density() = dpi || Reload()
+        OnMessage(0x7E, (*) => SetTimer(scaled, -1000))
         OnMessage(0x06, (wide, long, number, hwnd) => hwnd = this.canvas.hwnd && !(wide & 0xffff) && SetTimer(ObjBindMethod(this, "Left"), -30))
         HotIf((*) => WinActive("ahk_id " this.canvas.hwnd))
         for keys, action in Map("Up ^k +Tab", (*) => this.Step(-1), "Down ^j Tab", (*) => this.Step(1), "Enter NumpadEnter", (*) => this.Go(this.picked), "Escape", (*) => this.Cancel())
@@ -20,6 +21,7 @@ class Launcher {
                 Hotkey(key, action)
         Hotkey("^Backspace", (*) => Send("^+{Left}{Delete}"))
         HotIf()
+        Hotkey("F24", (*) => (this.Shut(), this.Front()))
         DllCall("SetWinEventHook", "uint", 3, "uint", 3, "ptr", 0, "ptr", CallbackCreate((*) => Launcher.Keep(), "F", 7), "uint", 0, "uint", 0, "uint", 2, "ptr")
         SetTimer(ObjBindMethod(this, "Load"), -3000)
     }
@@ -40,6 +42,10 @@ class Launcher {
                 continue
             seen[name] := true, apps.Push({name: name, run: "shell:AppsFolder\" item.Path, uses: uses})
         }
+        if FileExist(pods := EnvGet("ProgramFiles") "\WPods\WPods.exe") {
+            apps.Push({name: "airpods", act: (*) => PostMessage(0x8002,,,, Interface()), uses: RegRead(this.uses, "airpods", 0)})
+            apps.Push({name: "airpods settings", run: '"' pods '"', uses: RegRead(this.uses, "airpods settings", 0)})
+        }
         for index, name in this.pins
             for app in apps
                 if app.name = name
@@ -57,19 +63,26 @@ class Launcher {
         try (this.back ? Focus(this.back) : FocusTop())
     }
 
-    static Open() {
-        this.Shut(), this.back := this.Windows() || WinActive("ahk_class AutoHotkeyGUI") ? 0 : WinExist("A"), this.box.Value := "", this.picked := 1, this.armed := this.said := ""
+    static Open(over := false) {
+        if !over
+            this.Shut()
+        this.back := this.Windows() || WinActive("ahk_class AutoHotkeyGUI") ? 0 : WinExist("A"), this.box.Value := "", this.picked := 1, this.armed := this.said := ""
         this.Fill()
         this.Show()
         this.aim := this.canvas.hwnd, this.guard := A_TickCount + 600
-        Focus(this.aim), this.box.Focus()
+        over ? Strike(0x87) : this.Front()
     }
+
+    static Front() => (Focus(this.aim), this.box.Focus())
 
     static Show() => this.canvas.gui.Show(Format("NA x{} y{} w{} h{}", (A_ScreenWidth - this.width) // 2, (A_ScreenHeight - this.top - this.rows * this.row) // 2, this.canvas.w, this.canvas.h))
 
-    static Windows() => WinActive("ahk_exe SearchHost.exe") || WinActive("ahk_exe StartMenuExperienceHost.exe")
+    static Windows() {
+        was := DetectHiddenWindows(true), menu := WinActive("ahk_exe SearchHost.exe") || WinActive("ahk_exe StartMenuExperienceHost.exe"), DetectHiddenWindows(was)
+        return menu
+    }
 
-    static Keep() => !this.busy && A_TickCount < this.guard && this.Windows() && (this.Shut(), Focus(this.aim))
+    static Keep() => !this.busy && this.Windows() && (A_TickCount < this.guard ? (this.Shut(), Focus(this.aim)) : Interface() && (Veil(0), this.Open(true)))
 
     static Shut() {
         static menu := ComObject("{7E5FE3D9-985F-4908-91F9-EE19F9FD1514}", "{2246EA2D-CAEA-4444-A3C4-6DE827E44313}")
@@ -106,6 +119,8 @@ class Launcher {
     }
 
     static Score(name, query) {
+        if name = query
+            return 5
         if at := InStr(name, query)
             return at = 1 ? 4 : SubStr(name, at - 1, 1) = " " ? 3 : 2
         at := 0
@@ -124,17 +139,27 @@ class Launcher {
         return 2.1
     }
 
+    static Favourites() {
+        list := "", found := []
+        for index, app in this.apps
+            list .= Format("{:.1f}`t{}`n", app.name = this.quick ? 1e9 : app.uses, index)
+        Loop Parse Sort(RTrim(list, "`n"), "N R"), "`n"
+            if A_LoopField != "" && A_Index <= this.rows
+                found.Push(this.apps[StrSplit(A_LoopField, "`t")[2]])
+        return found
+    }
+
     static Find(query) {
         list := "", found := []
         if this.said != ""
             return [{name: this.said, said: true}]
         if query = ""
-            return found
+            return this.Favourites()
         if RegExMatch(this.box.Value, "i)^\s*t\s+(.*\S)", &task)
             return [{name: "task " task[1], task: task[1]}, {name: "search " query, web: query}]
         for index, app in this.apps
             if score := this.Score(app.name, query)
-                list .= Format("{:.3f}`t{}`n", score * 100000 + Min(app.uses, 900) * 100 - StrLen(app.name) / 10, index)
+                list .= Format("{:.3f}`t{}`n", (score + 9 * (score > 1)) * 100000 + Min(app.uses, 900) * 100 - StrLen(app.name) / 10, index)
         if StrLen(query) > 2
             for index, page in this.pages
                 if score := this.Match(page, query)
@@ -261,7 +286,9 @@ class Launcher {
         this.fresh := A_TickCount + 10000, this.Close()
         if entry.HasProp("web")
             return Run('"' A_ProgramFiles '\LibreWolf\librewolf.exe" --search "' StrReplace(entry.web, '"') '"')
-        if !this.Ready(entry.name) {
+        if entry.HasProp("act") {
+            try entry.act()
+        } else if !this.Ready(entry.name) {
             this.Renew()
             try Run(entry.run)
         }
