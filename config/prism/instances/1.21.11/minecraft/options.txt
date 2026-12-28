@@ -15,7 +15,7 @@ glintSpeed:0.2535211267605634
 glintStrength:0.2535211267605634
 graphicsPreset:"custom"
 prioritizeChunkUpdates:0
-fullscreen:false
+fullscreen:true
 gamma:1.0
 guiScale:2
 maxAnisotropyBit:2
@@ -63,9 +63,8 @@ damageTiltStrength:0.10211267605633803
 highContrast:false
 highContrastBlockOutline:false
 narratorHotkey:false
-resourcePacks:["vanilla","black_icons","elytratrails:arrowtrails","file/shield.zip","file/uhc.zip","file/crystal.zip","file/nord"]
+resourcePacks:["vanilla","black_icons","elytratrails:arrowtrails","file/shield.zip","file/uhc.zip","file/nord","file/crystal.zip"]
 incompatibleResourcePacks:["file/uhc.zip","file/crystal.zip"]
-lastServer:
 lang:en_gb
 chatVisibility:0
 chatOpacity:1.0
@@ -170,6 +169,9 @@ key_flashback.keybind.create_marker_2:key.keyboard.unknown
 key_flashback.keybind.create_marker_3:key.keyboard.unknown
 key_flashback.keybind.create_marker_4:key.keyboard.unknown
 key_justzoom.keybinds.keybind.zoom:key.keyboard.v
+key_justzoom.keybinds.keybind.zoom_in:key.mouse.9
+key_justzoom.keybinds.keybind.zoom_out:key.mouse.10
+key_justzoom.keybinds.keybind.open_options:key.keyboard.b
 key_Toggle SelfState:key.keyboard.unknown
 key_armorhud.keybind.toggle:key.keyboard.unknown
 key_key.chrissi-night-vision.toggle:key.keyboard.right.shift

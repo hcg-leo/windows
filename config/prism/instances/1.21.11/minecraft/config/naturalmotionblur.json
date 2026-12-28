@@ -1,5 +1,5 @@
 {
-  "enabled": true,
+  "enabled": false,
   "refreshRateScaling": true,
   "motionBlurStrength": 0.74,
   "recordingOverlayTargetFPS": 60,

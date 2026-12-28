@@ -1,0 +1,8 @@
+{
+    "compatibleJavaMajors": [25],
+    "compatibleJavaName": "java-runtime-epsilon",
+    "formatVersion": 1,
+    "name": "java 25",
+    "uid": "java25",
+    "version": "1"
+}
