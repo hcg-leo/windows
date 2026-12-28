@@ -1,8 +1,4 @@
-$fonts = @(
-    @{ family = 'Geist'; folder = 'Geist'; prefix = 'Geist' }
-    @{ family = 'Geist Mono'; folder = 'GeistMono'; prefix = 'GeistMono' }
-)
-$numerals = [pscustomobject]@{
+$xanh = [pscustomobject]@{
     name = 'XanhMono-Italic.ttf'
     digest = 'sha256:e74ed4105efc797c05ec0631182e0a76bb5ecbf1b6adedb9e0170c79964b2f6f'
     browser_download_url = 'https://raw.githubusercontent.com/google/fonts/b2c6bf4fcbac0cf7527a8005f47b90e2afdf1a8a/ofl/xanhmono/XanhMono-Italic.ttf'
@@ -25,28 +21,26 @@ function Invoke-SystemParameter([uint32]$action, [IntPtr]$value, [uint32]$flags)
 }
 
 function Install-Fonts {
+    $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
     $release = Get-Release 'vercel/geist-font' '^geist-font-.*\.zip$'
     $from = Expand-Zip (Get-Asset $release.Asset)
-    $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
-    foreach ($font in $fonts) {
-        foreach ($weight in $weights.Keys) {
-            $name = "$($font.prefix)-$weight.ttf"
-            $file = Get-ChildItem $from -Recurse -Filter $name | Select-Object -First 1
-            if (-not $file) { throw "no $name in $($release.Asset.name)" }
-            $target = Join-Path $env:SystemRoot "Fonts\$name"
-            if (-not (Test-Path $target)) { Copy-Item -LiteralPath $file.FullName $target }
-            Set-ItemProperty $key "$($font.family)$($weights[$weight]) (TrueType)" $name
-        }
+    foreach ($weight in $weights.Keys) {
+        $name = "GeistMono-$weight.ttf"
+        $file = Get-ChildItem $from -Recurse -Filter $name | Select-Object -First 1
+        if (-not $file) { throw "no $name in $($release.Asset.name)" }
+        $target = Join-Path $env:SystemRoot "Fonts\$name"
+        if (-not (Test-Path $target)) { Copy-Item -LiteralPath $file.FullName $target }
+        Set-ItemProperty $key "Geist Mono$($weights[$weight]) (TrueType)" $name
     }
-    $target = Join-Path $env:SystemRoot "Fonts\$($numerals.name)"
-    if (-not (Test-Path $target)) { Copy-Item -LiteralPath (Get-Asset $numerals) $target }
-    Set-ItemProperty $key 'Xanh Mono Italic (TrueType)' $numerals.name
-    "geist $($release.Tag) and xanh mono"
+    $target = Join-Path $env:SystemRoot "Fonts\$($xanh.name)"
+    if (-not (Test-Path $target)) { Copy-Item -LiteralPath (Get-Asset $xanh) $target }
+    Set-ItemProperty $key 'Xanh Mono Italic (TrueType)' $xanh.name
+    "geist mono $($release.Tag) and xanh mono"
 }
 
 function Install-Cursors {
     $to = New-Folder (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Cursors\nord')
-    Copy-Item (Join-Path $config 'cursors\*.cur') $to -Force
+    Copy-Item (Join-Path $config 'windows\cursors\*.cur') $to -Force
     $key = 'HKCU:\Control Panel\Cursors'
     Set-ItemProperty $key '(default)' 'nord'
     foreach ($name in $cursors.Keys) { Set-ItemProperty $key $name (Join-Path $to "$($cursors[$name]).cur") }
@@ -98,18 +92,30 @@ function Backup-Registry($files) {
     foreach ($key in 'HKEY_CURRENT_USER\Control Panel\Cursors', 'HKEY_CURRENT_USER\AppEvents\Schemes') {
         $lines += (Export-Key $key) -split '\r\n' | Select-Object -Skip 1
     }
-    $to = Join-Path (New-Folder (Join-Path $state 'backup')) "registry-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').reg"
+    Remove-Item (Join-Path $state 'export.reg') -ErrorAction SilentlyContinue
+    $folder = New-Folder (Join-Path $state 'backup')
+    $last = Get-ChildItem $folder -Filter 'registry-*.reg' | Sort-Object Name | Select-Object -Last 1
+    if ($last -and ([IO.File]::ReadAllLines($last.FullName) -join "`n") -ceq ($lines -join "`n")) { return 'same as last time' }
+    $to = Join-Path $folder "registry-$(Get-Date -Format 'yyyy-MM-dd-HHmmss').reg"
     [IO.File]::WriteAllLines($to, $lines, [Text.Encoding]::Unicode)
     "saved to $to"
 }
 
 function Set-Power {
-    $plan = '57696e68-616e-6365-506f-776572000000'
+    $plan = '6c617074-6f70-4000-8000-000000000001'
     $powercfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
-    if (-not ((& $powercfg /list) -match $plan)) { Run $powercfg @('/import', (Join-Path $config 'power.pow'), $plan) -log 'power' }
+    if (-not (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$plan")) {
+        Run $powercfg @('/duplicatescheme', 'SCHEME_BALANCED', $plan) -log 'power'
+        Run $powercfg @('/changename', $plan, 'laptop') -log 'power'
+    }
+    foreach ($set in Read-Json (Join-Path $config 'windows\power.json')) {
+        & $powercfg /setacvalueindex $plan $set.group $set.id $set.plugged 2>$null
+        & $powercfg /setdcvalueindex $plan $set.group $set.id $set.battery 2>$null
+    }
     Run $powercfg @('/setactive', $plan) -log 'power'
-    Run (Join-Path $env:SystemRoot 'System32\bcdedit.exe') @('/timeout', '0') -log 'power'
-    # sysmain preloads app files, which halves cold starts. the rest of it only adds work
+    $boot = Join-Path $env:SystemRoot 'System32\bcdedit.exe'
+    $wait = if (@((& $boot /enum active) -match 'winload').Count -gt 1) { 10 } else { 0 }
+    Run $boot @('/timeout', $wait) -log 'power'
     Set-Service SysMain -StartupType Automatic
     Start-Service SysMain
     Disable-MMAgent -MemoryCompression -ApplicationPreLaunch -PageCombining
@@ -127,7 +133,7 @@ function Set-Late {
 
 function Set-Wallpaper {
     $to = Join-Path (New-Folder (Join-Path $state 'images')) 'forest.jpg'
-    Copy-Item (Join-Path $config 'images\forest.jpg') $to -Force
+    Copy-Item (Join-Path $config 'windows\forest.jpg') $to -Force
     Set-ItemProperty 'HKCU:\Control Panel\Desktop' WallpaperStyle '10'
     $text = [Runtime.InteropServices.Marshal]::StringToHGlobalUni($to)
     Invoke-SystemParameter 20 $text 3
@@ -147,30 +153,21 @@ function Wait-For([scriptblock]$test, $seconds = 20) {
     while (-not (& $test) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
 }
 
-function Show-WPods {
-    $exe = Join-Path $env:ProgramFiles 'WPods\WPods.exe'
-    if (-not (Test-Path $exe)) { return 'not installed' }
-    $icon = { Get-ChildItem 'HKCU:\Control Panel\NotifyIconSettings' -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('ExecutablePath') -like '*\WPods.exe' } }
-    if (-not (& $icon)) { Start-Process explorer.exe $exe; Wait-For $icon }
-    if (-not (& $icon)) { throw 'wpods has no tray icon yet, open it and run this again' }
-    & $icon | ForEach-Object { Set-ItemProperty $_.PSPath IsPromoted 1 -Type DWord }
-    'on the taskbar'
-}
-
 function Set-Pins {
     $pinned = { Get-ChildItem "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\*.lnk" -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -notin 'Microsoft Edge', 'File Explorer' } }
     if (& $pinned) { return 'yours are left alone' }
     $policy = 'HKCU:\Software\Policies\Microsoft\Windows\Explorer'
     if (-not (Test-Path $policy)) { [void](New-Item $policy -Force) }
     $file = Join-Path (New-Folder $build) 'taskbar.xml'
-    Copy-Item (Join-Path $config 'taskbar.xml') $file -Force
+    Copy-Item (Join-Path $config 'windows\taskbar.xml') $file -Force
     Set-ItemProperty $policy StartLayoutFile $file -Type ExpandString
     Set-ItemProperty $policy LockedStartLayout 1 -Type DWord
-    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    Stop-Process -Name StartMenuExperienceHost, explorer -Force -ErrorAction SilentlyContinue
+    Remove-Item "$env:LOCALAPPDATA\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState\start2.bin" -ErrorAction SilentlyContinue
     Wait-For $pinned
     Start-Sleep 2
     Remove-ItemProperty $policy StartLayoutFile, LockedStartLayout
-    if (& $pinned) { 'librewolf and discord' } else { throw 'windows did not take the pins' }
+    if (& $pinned) { 'librewolf, chromium and obsidian' } else { throw 'windows did not take the pins' }
 }
 
 function Set-Sidebar {
@@ -179,11 +176,10 @@ function Set-Sidebar {
     $places = @{}
     foreach ($name in 'Desktop', 'MyDocuments', 'MyMusic', 'MyPictures', 'MyVideos') { $places[$name] = [Environment]::GetFolderPath($name, 'DoNotVerify') }
     $bin = '::{645FF040-5081-101B-9F08-00AA002F954E}'
-    & $pinned | Where-Object { $_.Path -in $places.MyDocuments, $places.MyMusic } | ForEach-Object { $_.InvokeVerb('unpinfromhome') }
-    $want = @($bin, $places.Desktop, (Join-Path $env:USERPROFILE 'Downloads'), $places.MyPictures, $places.MyVideos)
+    & $pinned | Where-Object { $_.Path -in $places.MyDocuments, $places.MyMusic, $places.MyVideos } | ForEach-Object { $_.InvokeVerb('unpinfromhome') }
+    $want = @($bin, $places.Desktop, (Join-Path $env:USERPROFILE 'Downloads'), $places.MyPictures)
     $old = @(& $pinned)
     if ($old.Count -and $old[0].Path -ne $bin) {
-        # new pins go last, so the rest come off and go back on under the bin
         $old = @($old | Where-Object { $app.Namespace($_.Path) })
         $want = @($bin) + @($old.Path | Where-Object { $_ -ne $bin }) + $want | Select-Object -Unique
         $old | ForEach-Object { $_.InvokeVerb('unpinfromhome') }
@@ -195,7 +191,7 @@ function Set-Sidebar {
         }
     }
     if ((& $pinned).Path -notcontains $bin) { throw 'windows did not pin the rubbish bin' }
-    'rubbish bin, desktop, downloads, pictures and videos'
+    'rubbish bin, desktop, downloads and pictures'
 }
 
 function Hide-SendTo {
@@ -214,7 +210,6 @@ function Hide-Library {
 [DllImport("advapi32.dll")] public static extern int RegCloseKey(IntPtr key);
 '@
     }
-    # only windows itself can write here, so open it with the restore right and leave its permissions alone
     $path = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\Windows.includeinlibrary'
     if (-not (Test-Path "HKLM:\$path")) { return 'no button here' }
     $was = $false; $key = [IntPtr]::Zero; $made = 0; $hide = 0x639bc8
@@ -230,7 +225,7 @@ function Hide-Library {
 function Restart-Explorer {
     Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
     Start-Sleep 1
-    Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db" -ErrorAction SilentlyContinue
+    foreach ($file in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db" -Force) { try { $file.Delete() } catch { } }
     Start-Sleep 1
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
     'restarted, sign out once for the rest'
@@ -238,7 +233,7 @@ function Restart-Explorer {
 
 function Invoke-Drivers {
     $folder = Join-Path $config 'private\drivers'
-    $found = @(Get-ChildItem $folder -Recurse -Filter *.inf -ErrorAction SilentlyContinue)
+    $found = @(Get-ChildItem $folder -Recurse -File -Filter *.inf -ErrorAction SilentlyContinue)
     if (-not $found) { return }
     Write-Title 'drivers'
     Step 'drivers' "$($found.Count) from config\private\drivers" {
@@ -246,13 +241,24 @@ function Invoke-Drivers {
     }
 }
 
+function Invoke-Steps($title, $steps, $names) {
+    $steps = $steps.GetEnumerator() | Where-Object { -not $names -or $names -contains $_.Key }
+    if (-not $steps) { return }
+    Write-Title $title
+    foreach ($one in $steps) { Step $one.Key 'set up' $one.Value }
+}
+
+function Invoke-Strips($names) {
+    $regs = 'windows.reg', 'performance.reg' | ForEach-Object { Join-Path $config "windows\$_" }
+    Invoke-Steps 'registry and services' ([ordered]@{
+        'backup'   = { Backup-Registry $regs }
+        'registry' = { foreach ($reg in $regs) { Run "$env:SystemRoot\System32\reg.exe" @('import', $reg) -log 'reg' }; 'done' }
+        'strip'    = { Invoke-Strip }
+    }) $names
+}
+
 function Invoke-Windows($names) {
-    Write-Title 'windows'
-    $regs = 'windows.reg', 'performance.reg' | ForEach-Object { Join-Path $config $_ }
-    $steps = [ordered]@{
-        'backup'    = { Backup-Registry $regs }
-        'registry'  = { foreach ($reg in $regs) { Run "$env:SystemRoot\System32\reg.exe" @('import', $reg) -log 'reg' }; 'done' }
-        'strip'     = { Invoke-Strip }
+    Invoke-Steps 'windows' ([ordered]@{
         'power'     = { Set-Power }
         'late'      = { Set-Late }
         'mouse'     = { Invoke-SystemParameter 113 ([IntPtr]4) 3; 'speed 4' }
@@ -263,15 +269,11 @@ function Invoke-Windows($names) {
         'compile'   = { Build-PowerShell }
         'wallpaper' = { Set-Wallpaper }
         'name'      = { if ($env:COMPUTERNAME -eq 'main') { 'main' } else { Rename-Computer -NewName 'main' -Force -WarningAction SilentlyContinue; 'main after a restart' } }
-        'wpods'     = { Show-WPods }
         'pins'      = { Set-Pins }
         'sidebar'   = { Set-Sidebar }
         'send to'   = { Hide-SendTo }
         'library'   = { Hide-Library }
-    }
-    foreach ($name in $steps.Keys) {
-        if (-not $names -or $names -contains $name) { Step $name 'set up' $steps[$name] }
-    }
+    }) $names
     if ($names) { return }
     Step 'explorer' 'restart it' { Restart-Explorer }
 }

@@ -19,6 +19,7 @@ function Get-ConfigFiles($item) {
             Expand = Test-Match $path $item.expand
             Merge  = Test-Match $path $item.merge
             Lock   = Test-Match $path $item.lock
+            Loose  = Test-Match $path $item.loose
         }
     }
 }
@@ -28,6 +29,8 @@ function Join-Json($old, $new, [switch]$Known) {
         $now = $old.PSObject.Properties[$p.Name]
         if ($now -and $now.Value -is [Management.Automation.PSCustomObject] -and $p.Value -is [Management.Automation.PSCustomObject]) {
             Join-Json $now.Value $p.Value -Known:$Known
+        } elseif ($now -and $p.Value -is [Array] -and $p.Value[0] -is [Management.Automation.PSCustomObject] -and @($now.Value).Count -eq $p.Value.Count) {
+            for ($i = 0; $i -lt $p.Value.Count; $i++) { Join-Json $now.Value[$i] $p.Value[$i] -Known:$Known }
         } elseif ($now) {
             $now.Value = $p.Value
         } elseif (-not $Known) {
@@ -76,8 +79,18 @@ function Get-Wanted($file) {
     if ($joined -ceq (Join-Text $live $live $file.Path)) { $live } else { $joined }
 }
 
+function Get-Bare($path) {
+    [IO.File]::ReadAllLines($path) | Where-Object { $_.Trim() -and $_ -notmatch '^\s*(#|//)|^lastServer:' }
+}
+
+function Test-Loose($file) {
+    $live = [Collections.Generic.HashSet[string]][string[]]@((Get-Bare $file.Live) -replace '\s')
+    -not (@((Get-Bare $file.Repo) -replace '\s') | Where-Object { -not $live.Contains($_) })
+}
+
 function Test-Same($file) {
     if (-not (Test-Path -LiteralPath $file.Live)) { return $false }
+    if ($file.Loose -and -not $file.Merge) { return Test-Loose $file }
     if ($file.Expand -or $file.Merge) { return [IO.File]::ReadAllText($file.Live) -ceq (Get-Wanted $file) }
     (Get-FileHash -LiteralPath $file.Repo).Hash -eq (Get-FileHash -LiteralPath $file.Live).Hash
 }
@@ -113,27 +126,50 @@ function Save-Config($item) {
     foreach ($file in Get-ConfigFiles $item) {
         if (-not (Test-Path -LiteralPath $file.Live) -or (Test-Same $file)) { continue }
         $changed++
+        if ($file.Loose -and -not $file.Merge) { [IO.File]::WriteAllLines($file.Repo, [string[]]@(Get-Bare $file.Live)); continue }
         if (-not $file.Expand -and -not $file.Merge) { Copy-Item -LiteralPath $file.Live $file.Repo -Force; continue }
         $text = [IO.File]::ReadAllText($file.Live)
-        if ($file.Merge) { $text = Join-Text ([IO.File]::ReadAllText($file.Repo)) $text $file.Path -Known }
+        if ($file.Merge) {
+            $known = Join-Text ([IO.File]::ReadAllText($file.Repo)) $text $file.Path -Known
+            if ($known -cne (Join-Text $text $text $file.Path)) { $text = $known }
+        }
         if ($file.Expand) { $text = Convert-Places $text -Back }
         [IO.File]::WriteAllText($file.Repo, $text)
     }
     if ($changed) { "$changed files" } else { 'no changes' }
 }
 
+function Copy-Folder($from, $to, $flags) {
+    if (-not (Test-Path -LiteralPath $from)) { return }
+    Run "$env:SystemRoot\System32\robocopy.exe" (@($from, $to, '/NJH', '/NJS', '/NFL', '/NDL') + $flags) -ok (0..7) -log 'minecraft'
+}
+
 function Set-Minecraft {
+    $login = Join-Path $env:APPDATA 'PrismLauncher\accounts.json'
+    if (-not (Test-Path $login)) { Copy-Item (Join-Path $config 'private\prism\accounts.json') $login -ErrorAction SilentlyContinue }
     $copied = foreach ($from in Get-ChildItem (Join-Path $config 'private\prism\instances\*\minecraft') -Directory) {
         $to = Join-Path $env:APPDATA "PrismLauncher\instances\$($from.Parent.Name)\minecraft"
         if (Test-Path -LiteralPath (Join-Path $to 'mods')) { continue }
-        foreach ($name in 'mods', 'resourcepacks', 'saves') {
-            $folder = Join-Path $from.FullName $name
-            if (-not (Test-Path -LiteralPath $folder)) { continue }
-            Run "$env:SystemRoot\System32\robocopy.exe" @($folder, (Join-Path $to $name), '/E', '/NJH', '/NJS', '/NFL', '/NDL') -ok (0..7) -log 'minecraft'
-        }
+        foreach ($name in 'mods', 'resourcepacks', 'saves') { Copy-Folder (Join-Path $from.FullName $name) (Join-Path $to $name) '/E' }
         $from.Parent.Name
     }
     if ($copied) { "mods, packs and worlds for $($copied -join ' and ')" } else { 'yours are left alone' }
+}
+
+function Save-Minecraft {
+    if (Get-Process javaw -ErrorAction SilentlyContinue) { throw 'close minecraft first' }
+    Copy-Item (Join-Path $env:APPDATA 'PrismLauncher\accounts.json') (Join-Path $config 'private\prism') -ErrorAction SilentlyContinue
+    $saved = foreach ($from in Get-ChildItem (Join-Path $env:APPDATA 'PrismLauncher\instances\*\minecraft') -Directory) {
+        $to = Join-Path $config "private\prism\instances\$($from.Parent.Name)\minecraft"
+        foreach ($name in 'mods', 'resourcepacks') {
+            if (Get-ChildItem (Join-Path $from.FullName $name) -File -ErrorAction SilentlyContinue) { Copy-Folder (Join-Path $from.FullName $name) (Join-Path $to $name) @('/MIR', '/XD', 'nord') }
+        }
+        foreach ($world in Get-ChildItem (Join-Path $from.FullName 'saves') -Directory -ErrorAction SilentlyContinue) {
+            Copy-Folder $world.FullName (Join-Path $to "saves\$($world.Name)") @('/MIR', '/XF', 'session.lock')
+        }
+        $from.Parent.Name
+    }
+    "login, mods, packs and worlds for $($saved -join ' and ')"
 }
 
 function Start-Script($names) {
@@ -176,8 +212,8 @@ function Stop-Spare {
     $keys = Get-CimInstance Win32_Process -Filter "Name = 'AutoHotkey64.exe'" | Where-Object CommandLine -like '*wm.ahk*'
     if (-not $keys) { return }
     foreach ($one in $keys) { taskkill /PID $one.ProcessId 2>$null | Out-Null }
-    $deadline = (Get-Date).AddSeconds(6)
-    while ((Get-Process librewolf -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+    $deadline = (Get-Date).AddSeconds(20)
+    while (($open = Get-Process librewolf -ErrorAction SilentlyContinue) -and -not ($open | Where-Object { $_.MainWindowHandle -ne 0 }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 }
 
 function Set-LibreWolf {
@@ -195,17 +231,20 @@ function Set-LibreWolf {
     }
     Set-Policy 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' $settings
     Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' NoDefaultBookmarks 0 -Type DWord
-    Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' SearchEngines ([string[]][IO.File]::ReadAllLines((Join-Path $config 'librewolf\search.json'))) -Type MultiString
+    foreach ($policy in @{ SearchEngines = 'search.json'; '3rdparty' = 'ublock.json' }.GetEnumerator()) {
+        Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' $policy.Key ([string[]][IO.File]::ReadAllLines((Join-Path $config "librewolf\$($policy.Value)"))) -Type MultiString
+    }
     $overrides = New-Folder (Join-Path $env:USERPROFILE '.librewolf')
     Copy-Item (Join-Path $config 'librewolf\librewolf.overrides.cfg'), (Join-Path $config 'librewolf\bookmarks.html') $overrides -Force
     $folder = Get-LibreWolfProfile
     if (-not $folder) {
-        $first = Start-Process $exe @('--headless', 'about:blank') -PassThru
-        $deadline = (Get-Date).AddSeconds(60)
-        while (-not ($folder = Get-LibreWolfProfile) -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
-        Start-Sleep 5
-        Get-CimInstance Win32_Process -Filter "Name = 'librewolf.exe'" | Where-Object { $_.CommandLine -like '*--headless*' -or $_.ParentProcessId -eq $first.Id } |
-            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Process $exe @('--headless', 'about:blank')
+        Wait-For { Get-LibreWolfProfile } 60
+        $folder = Get-LibreWolfProfile
+        if ($folder) { Wait-For { @(Get-ChildItem "$folder\extensions\*.xpi" -ErrorAction SilentlyContinue).Count -ge $settings.Count - 1 } 90 }
+        Start-Sleep 15
+        Stop-Process -Name librewolf -Force -ErrorAction SilentlyContinue
+        Wait-For { -not (Get-Process librewolf -ErrorAction SilentlyContinue) }
         if (-not $folder) { throw 'librewolf made no profile, open it once and run setup config again' }
     }
     Copy-Item (Join-Path $config 'librewolf\chrome'), (Join-Path $config 'librewolf\customKeys.json') $folder -Recurse -Force
@@ -214,17 +253,41 @@ function Set-LibreWolf {
     'extensions, settings and theme'
 }
 
+function Send-Page($address, $code) {
+    $none = [Threading.CancellationToken]::None
+    $socket = New-Object Net.WebSockets.ClientWebSocket
+    $socket.ConnectAsync($address, $none).Wait()
+    $text = [Text.Encoding]::UTF8.GetBytes((@{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $code } } | ConvertTo-Json -Compress))
+    $socket.SendAsync([ArraySegment[byte]]::new($text), 'Text', $true, $none).Wait()
+    [void]$socket.ReceiveAsync([ArraySegment[byte]]::new([byte[]]::new(4096)), $none).Wait(5000)
+    $socket.Dispose()
+}
+
+function Approve-Vault($id) {
+    $log = Join-Path (New-Folder (Join-Path $state 'logs')) 'obsidian'
+    $app = Start-Process (Join-Path $programs 'Obsidian\Obsidian.exe') '--remote-debugging-port=9333' -PassThru -RedirectStandardOutput "$log.out.log" -RedirectStandardError "$log.log"
+    $script:page = $null
+    Wait-For { $script:page = try { (Invoke-RestMethod 'http://127.0.0.1:9333/json' -TimeoutSec 2) | Where-Object url -like 'app://obsidian.md/index.html*' } catch { }; $script:page } 60
+    if (-not $page) { throw 'obsidian did not open, press trust when it asks' }
+    Send-Page $page.webSocketDebuggerUrl "localStorage.setItem('enable-plugin-$id', 'true')"
+    Start-Sleep 6
+    [void]$app.CloseMainWindow()
+    if (-not $app.WaitForExit(10000)) { $app.Kill() }
+}
+
 function Set-Obsidian {
     $vault = Join-Path $config 'private\obsidian'
     if (-not (Test-Path -LiteralPath $vault)) { throw 'put the vault in config\private\obsidian first' }
     $file = Join-Path (New-Folder (Join-Path $env:APPDATA 'obsidian')) 'obsidian.json'
-    $settings = if (Test-Path $file) { Read-Json $file } else { [pscustomobject]@{ vaults = [pscustomobject]@{}; frame = 'hidden' } }
+    $settings = if (Test-Path $file) { Read-Json $file } else { [pscustomobject]@{ vaults = [pscustomobject]@{}; frame = 'hidden'; updateDisabled = $true } }
     $vaults = $settings.vaults.PSObject.Properties
     if (@($vaults | ForEach-Object { $_.Value.path }) -contains $vault) { return 'up to date' }
     $moved = $vaults | Where-Object { (Split-Path $_.Value.path -Leaf) -eq 'obsidian' -and -not (Test-Path -LiteralPath $_.Value.path) } | Select-Object -First 1
+    $id = [guid]::NewGuid().ToString('n').Substring(0, 16)
     if ($moved) { $moved.Value.path = $vault }
-    else { $vaults.Add([Management.Automation.PSNoteProperty]::new([guid]::NewGuid().ToString('n').Substring(0, 16), @{ path = $vault; ts = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); open = $true })) }
+    else { $vaults.Add([Management.Automation.PSNoteProperty]::new($id, @{ path = $vault; ts = [DateTimeOffset]::Now.ToUnixTimeMilliseconds(); open = $true })) }
     [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 5 -Compress))
+    if (-not $moved) { Approve-Vault $id }
     'config\private\obsidian'
 }
 
@@ -242,9 +305,12 @@ function Invoke-Config($names) {
 
 function Invoke-Save($names) {
     Write-Title 'save'
-    $files = @($names | Where-Object { $_ -and $_ -ne 'displays' })
+    $special = [ordered]@{ 'minecraft' = { Save-Minecraft }; 'displays' = { Save-Displays } }
+    $files = @($names | Where-Object { $_ -and -not $special.Contains($_) })
     foreach ($item in $(if ($files -or -not $names) { Select-Named (Read-Json (Join-Path $config 'files.json')) $files 'config' })) {
         if (-not $item.nosave) { Step $item.name "copy back into config\$($item.from)" { Save-Config $item } }
     }
-    if (-not $names -or $names -contains 'displays') { Step 'displays' 'copy back into config\displays.json' { Save-Displays } }
+    foreach ($name in $special.Keys) {
+        if (-not $names -or $names -contains $name) { Step $name 'copy back into config' $special[$name] }
+    }
 }

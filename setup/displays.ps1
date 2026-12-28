@@ -111,7 +111,7 @@ function Select-Layout($layouts, $live) {
     $layouts | Where-Object { "$($_.screens.id | Sort-Object)" -eq $ids } | Select-Object -First 1
 }
 
-function Set-Displays($file = (Join-Path $config 'displays.json')) {
+function Set-Displays($file = (Join-Path $config 'windows\displays.json')) {
     Import-Displays
     $live = [Native.Display]::List()
     $layout = Select-Layout (Read-Json $file) $live
@@ -134,7 +134,7 @@ function Set-Displays($file = (Join-Path $config 'displays.json')) {
     if ($moves -or $scales) { $layout.name } else { 'up to date' }
 }
 
-function Save-Displays($file = (Join-Path $config 'displays.json')) {
+function Save-Displays($file = (Join-Path $config 'windows\displays.json')) {
     Import-Displays
     $names = @{}
     foreach ($monitor in Get-CimInstance WmiMonitorID -Namespace root\wmi -ErrorAction SilentlyContinue) {

@@ -83,7 +83,7 @@ function Read-Json($path) {
 }
 
 function Select-Named($list, $names, $what) {
-    if (-not $names) { return $list | Where-Object { -not $_.extra } }
+    if (-not $names) { return $list }
     foreach ($name in $names) {
         $found = $list | Where-Object { $_.name -eq $name }
         if (-not $found) { throw "no $what called $name, there is $(($list.name | Select-Object -Unique) -join ', ')" }
@@ -151,20 +151,22 @@ if ($user -and $user.Substring(5) -ne $env:USERPROFILE) {
     [void](Read-Host)
     exit 1
 }
+$lock = [Threading.Mutex]::new($false, 'Global\windows-setup')
+if (-not $Plan -and -not $lock.WaitOne(0)) { Write-Color 'setup is already running' red; exit 1 }
 if (-not $Plan) { [void](New-Folder $state) }
 
 try {
     switch ($Command) {
         'all' {
-            # windows has no driver for this wifi card, so drivers go first
             Invoke-Drivers
+            Invoke-Strips
             if (-not $Plan) { Wait-Network }
             Invoke-Apps
             Invoke-Config
             Invoke-Windows
             if (-not $Plan) { Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'windows-setup' -ErrorAction SilentlyContinue }
         }
-        'windows' { Invoke-Windows $Names }
+        'windows' { Invoke-Strips $Names; Invoke-Windows $Names }
         'apps' { Invoke-Apps $Names }
         'config' { Invoke-Config $Names }
         'save' { Invoke-Save $Names }
@@ -174,7 +176,7 @@ try {
     [void]$failed.Add($Command)
 }
 
-if (-not $Plan) { Remove-Item (Join-Path $state 'downloads'), (Join-Path $state 'unpacked'), $build -Recurse -Force -ErrorAction SilentlyContinue }
+if (-not $Plan) { Remove-Item (Join-Path $state 'downloads'), (Join-Path $state 'unpacked'), "$env:TEMP\WinGet", $build -Recurse -Force -ErrorAction SilentlyContinue }
 Write-Host ''
 if ($failed.Count) { Write-Color "  failed: $($failed -join ', ')" red } else { Write-Color $(if ($Plan) { '  nothing was changed' } else { '  done' }) muted }
 if ($user) { [void](Read-Host) }

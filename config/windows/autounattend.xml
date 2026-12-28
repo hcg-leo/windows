@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+	<settings pass="windowsPE">
+		<component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<UILanguage>en-US</UILanguage>
+		</component>
+		<component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<UserData>
+				<ProductKey>
+					<Key>YTMG3-N6DKC-DKB77-7M9GH-8HVX7</Key>
+					<WillShowUI>OnError</WillShowUI>
+				</ProductKey>
+				<AcceptEula>true</AcceptEula>
+			</UserData>
+			<UseConfigurationSet>false</UseConfigurationSet>
+			<RunSynchronous>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassTPMCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>2</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassSecureBootCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>3</Order>
+					<Path>reg.exe add "HKLM\SYSTEM\Setup\LabConfig" /v BypassRAMCheck /t REG_DWORD /d 1 /f</Path>
+				</RunSynchronousCommand>
+			</RunSynchronous>
+		</component>
+	</settings>
+	<settings pass="specialize">
+		<component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<ComputerName>main</ComputerName>
+			<TimeZone>GMT Standard Time</TimeZone>
+		</component>
+		<component name="Microsoft-Windows-Deployment" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<RunSynchronous>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<Path>powershell.exe -WindowStyle "Hidden" -NoProfile -Command "$xml = [xml]::new(); $xml.Load('C:\Windows\Panther\unattend.xml'); $sb = [scriptblock]::Create( $xml.unattend.Extensions.ExtractScript ); Invoke-Command -ScriptBlock $sb -ArgumentList $xml;"</Path>
+				</RunSynchronousCommand>
+				<RunSynchronousCommand wcm:action="add">
+					<Order>2</Order>
+					<Path>powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File "C:\Windows\Setup\Scripts\install.ps1"</Path>
+				</RunSynchronousCommand>
+			</RunSynchronous>
+		</component>
+	</settings>
+	<settings pass="oobeSystem">
+		<component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<InputLocale>0809:00000809</InputLocale>
+			<SystemLocale>en-GB</SystemLocale>
+			<UILanguage>en-US</UILanguage>
+			<UserLocale>en-GB</UserLocale>
+		</component>
+		<component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+			<OOBE>
+				<ProtectYourPC>3</ProtectYourPC>
+				<HideEULAPage>true</HideEULAPage>
+				<HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+				<HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+			</OOBE>
+			<FirstLogonCommands>
+				<SynchronousCommand wcm:action="add">
+					<Order>1</Order>
+					<CommandLine>powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File "C:\Windows\Setup\Scripts\first.ps1"</CommandLine>
+				</SynchronousCommand>
+			</FirstLogonCommands>
+		</component>
+	</settings>
+	<Extensions xmlns="https://schneegans.de/windows/unattend-generator/">
+		<ExtractScript>
+param([xml]$xml)
+foreach ($file in $xml.unattend.Extensions.File) {
+    $path = $file.GetAttribute('path')
+    [void](New-Item -ItemType Directory -Force (Split-Path $path))
+    $kind = if ($path -like '*.reg') { [Text.Encoding]::Unicode } else { [Text.Encoding]::UTF8 }
+    [IO.File]::WriteAllText($path, $file.InnerText.Trim(), $kind)
+}
+		</ExtractScript>
+		<File path="C:\Windows\Setup\Scripts\machine.reg">
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE]
+"BypassNRO"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System]
+"ConsentPromptBehaviorAdmin"=dword:00000000
+"PromptOnSecureDesktop"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager]
+"ShippedWithReserves"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata]
+"PreventDeviceMetadataFromNetwork"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer]
+"DisableCoInstallers"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\BitLocker]
+"PreventDeviceEncryption"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\CI\Policy]
+"VerifiedAndReputablePolicyState"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager]
+"DisableWpbtExecution"=dword:00000001
+		</File>
+		<File path="C:\Windows\Setup\Scripts\user.reg">
+Windows Registry Editor Version 5.00
+
+[HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager]
+"ContentDeliveryAllowed"=dword:00000000
+"FeatureManagementEnabled"=dword:00000000
+"OemPreInstalledAppsEnabled"=dword:00000000
+"PreInstalledAppsEnabled"=dword:00000000
+"PreInstalledAppsEverEnabled"=dword:00000000
+"RotatingLockScreenEnabled"=dword:00000000
+"RotatingLockScreenOverlayEnabled"=dword:00000000
+"SilentInstalledAppsEnabled"=dword:00000000
+"SoftLandingEnabled"=dword:00000000
+"SubscribedContentEnabled"=dword:00000000
+"SystemPaneSuggestionsEnabled"=dword:00000000
+
+[HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement]
+"ScoobeSystemSettingEnabled"=dword:00000000
+
+[HKEY_USERS\DefaultUser\Software\Microsoft\Windows\CurrentVersion\Run]
+"OneDriveSetup"=-
+		</File>
+		<File path="C:\Windows\Setup\Scripts\install.ps1">
+$ErrorActionPreference = 'Continue'
+$ProgressPreference = 'SilentlyContinue'
+Start-Transcript "$PSScriptRoot\install.log" | Out-Null
+
+function Own($path) {
+    takeown /f $path /a | Out-Null
+    icacls $path /grant '*S-1-5-32-544:F' | Out-Null
+}
+
+function Remove-Folder($path) {
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    takeown /f $path /a /r /d y | Out-Null
+    icacls $path /grant '*S-1-5-32-544:F' /t /c /q | Out-Null
+    Remove-Item -LiteralPath $path -Recurse -Force
+}
+
+'--- settings'
+reg.exe import "$PSScriptRoot\machine.reg"
+reg.exe load 'HKU\DefaultUser' "$env:SystemDrive\Users\Default\NTUSER.DAT"
+reg.exe import "$PSScriptRoot\user.reg"
+reg.exe unload 'HKU\DefaultUser'
+
+'--- apps'
+$keep = @(
+    'Microsoft.DesktopAppInstaller', 'Microsoft.WindowsTerminal', 'Microsoft.SecHealthUI', 'Microsoft.ScreenSketch'
+    'Microsoft.AV1VideoExtension', 'Microsoft.VP9VideoExtensions', 'Microsoft.HEVCVideoExtension'
+    'Microsoft.HEIFImageExtension', 'Microsoft.WebpImageExtension'
+)
+foreach ($app in Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -notin $keep }) {
+    $app.DisplayName
+    Remove-AppxProvisionedPackage -AllUsers -Online -PackageName $app.PackageName | Out-Null
+}
+
+'--- capabilities'
+$gone = '^(App\.|Browser\.|Hello\.|Language\.(OCR|Speech|TextToSpeech)|MathRecognizer|Media\.|Microsoft\.Wallpapers|Microsoft\.Windows\.(PowerShell\.ISE|WordPad|MSPaint|Wifi\.Client|Ethernet\.Client)|OneCoreUAP\.OneSync|Print\.|Windows\.Kernel\.LA57|XPS\.)'
+foreach ($part in Get-WindowsCapability -Online -LimitAccess | Where-Object { $_.State -eq 'Installed' -and $_.Name -match $gone }) {
+    $part.Name
+    Remove-WindowsCapability -Online -Name $part.Name | Out-Null
+}
+
+'--- features'
+$gone = @(
+    'WorkFolders-Client', 'WCF-Services45', 'WCF-TCP-PortSharing45', 'WindowsMediaPlayer', 'Recall'
+    'Printing-PrintToPDFServices-Features', 'Printing-XPSServices-Features', 'Printing-Foundation-InternetPrinting-Client', 'Printing-Foundation-Features'
+    'Microsoft-RemoteDesktopConnection', 'MSRDC-Infrastructure', 'SmbDirect', 'MicrosoftWindowsPowerShellV2Root', 'SearchEngine-Client-Package'
+)
+foreach ($part in Get-WindowsOptionalFeature -Online | Where-Object { $_.State -eq 'Enabled' -and $_.FeatureName -in $gone }) {
+    $part.FeatureName
+    Disable-WindowsOptionalFeature -Online -FeatureName $part.FeatureName -NoRestart -WarningAction SilentlyContinue | Out-Null
+}
+
+'--- edge, webview2 stays because apps draw with it'
+$root = "${env:ProgramFiles(x86)}\Microsoft"
+$stub = "$env:SystemRoot\SystemApps\Microsoft.MicrosoftEdge_8wekyb3d8bbwe"
+New-Item -ItemType Directory $stub -Force | Out-Null
+New-Item -ItemType File "$stub\MicrosoftEdge.exe" -Force | Out-Null
+foreach ($file in Get-ChildItem "$root\Edge\Application\*\Installer\setup.exe") {
+    $run = Start-Process $file.FullName '--uninstall --msedge --channel=stable --system-level --force-uninstall --silent' -PassThru
+    if (-not $run.WaitForExit(180000)) { $run.Kill() }
+    "uninstaller said $($run.ExitCode)"
+}
+Remove-Folder $stub
+Get-AppxPackage -AllUsers 'Microsoft.MicrosoftEdge.Stable' | Remove-AppxPackage -AllUsers
+foreach ($name in 'edgeupdate', 'edgeupdatem', 'MicrosoftEdgeElevationService') { Stop-Service $name -Force; sc.exe delete $name }
+Get-Process 'MicrosoftEdgeUpdate', 'msedge' | Stop-Process -Force
+Get-ScheduledTask '*Edge*' | Unregister-ScheduledTask -Confirm:$false
+foreach ($name in 'Edge', 'EdgeCore', 'EdgeUpdate') { Remove-Folder "$root\$name" }
+foreach ($folder in "$env:PUBLIC\Desktop", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:SystemDrive\Users\Default\AppData\Roaming\Microsoft\Internet Explorer\Quick Launch") {
+    Remove-Item "$folder\Microsoft Edge.lnk" -Force
+}
+$old = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+Remove-Item "$old\Microsoft Edge", "$old\Microsoft Edge Update", 'HKLM:\SOFTWARE\Clients\StartMenuInternet\Microsoft Edge', 'HKLM:\SOFTWARE\Classes\MSEdgeHTM' -Recurse -Force
+Remove-ItemProperty 'HKLM:\SOFTWARE\RegisteredApplications' 'Microsoft Edge' -Force
+
+'--- onedrive'
+foreach ($file in "$env:SystemRoot\System32\OneDriveSetup.exe", "$env:SystemRoot\SysWOW64\OneDriveSetup.exe") {
+    if (-not (Test-Path $file)) { continue }
+    Own $file
+    Remove-Item $file -Force
+}
+
+'--- apps windows would install by itself later'
+$auto = 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe'
+Remove-Item "$auto\OutlookUpdate", "$auto\DevHomeUpdate", "$auto\CrossDeviceUpdate" -Recurse -Force
+Remove-Item "$env:SystemDrive\Users\Default\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\OneDrive.lnk" -Force
+
+'--- network off until the account exists, so setup cannot download anything'
+Get-NetAdapter | Disable-NetAdapter -Confirm:$false
+Stop-Transcript | Out-Null
+		</File>
+		<File path="C:\Windows\Setup\Scripts\first.ps1">
+Disable-ComputerRestore -Drive "$env:SystemDrive\"
+Get-NetAdapter | Enable-NetAdapter -Confirm:$false
+Remove-Item "$env:SystemRoot\Panther\unattend.xml", "$env:SystemRoot\Panther\unattend-original.xml" -Force -ErrorAction SilentlyContinue
+&amp; "$PSScriptRoot\copy.ps1"
+		</File>
+		<File path="C:\Windows\Setup\Scripts\copy.ps1">
+param([switch]$Go)
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$does = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Go"
+if (-not $Go) {
+    if (-not (Test-Path $run)) { [void](New-Item $run -Force) }
+    Set-ItemProperty $run 'windows-setup' "powershell.exe $does"
+    Start-Process powershell.exe $does
+    return
+}
+$session = 'HKCU:\Volatile Environment'
+if ((Get-ItemProperty $session).'windows-setup') { exit }
+Set-ItemProperty $session 'windows-setup' 1
+$to = Join-Path ([Environment]::GetFolderPath('Desktop')) 'windows'
+while ($true) {
+    $from = [IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady } | ForEach-Object { Join-Path $_.Name 'windows' } | Where-Object { Test-Path (Join-Path $_ 'setup.bat') } | Select-Object -First 1
+    if ($from) { robocopy $from $to /E /XJ /XO /R:1 /W:1 /NJH /NJS /NFL /NDL }
+    if (Test-Path (Join-Path $to 'setup.bat')) { break }
+    $answer = Read-Host 'plug in the drive with the windows folder on it and press enter, or type no to stop asking'
+    if ($answer -eq 'no') { Remove-ItemProperty $run 'windows-setup' -ErrorAction SilentlyContinue; exit }
+}
+Start-Process (Join-Path $to 'setup.bat') 'all', "`"user=$env:USERPROFILE`""
+		</File>
+	</Extensions>
+</unattend>

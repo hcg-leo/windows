@@ -10,16 +10,15 @@
   { "name": "altsnap", "from": "altsnap", "to": "%APPDATA%\\AltSnap" },
   { "name": "ahk", "from": "ahk", "to": "%LOCALAPPDATA%\\Programs\\AutoHotkey" },
   { "name": "mpv", "from": "mpv", "to": "%APPDATA%\\mpv" },
-  { "name": "qview", "from": "qview", "to": "%APPDATA%\\qView" },
   { "name": "rtk", "from": "rtk", "to": "%APPDATA%\\rtk" },
-  { "name": "rnote", "from": "gtk", "to": "%LOCALAPPDATA%\\gtk-4.0" },
+  { "name": "rnote", "from": "rnote", "to": "%LOCALAPPDATA%\\gtk-4.0" },
   { "name": "wpods", "from": "private\\wpods", "to": "%LOCALAPPDATA%\\WPods", "merge": ["*"] },
   { "name": "wpods", "from": "wpods", "to": "%LOCALAPPDATA%\\WPods", "skip": ["*.exe"], "merge": ["*"] },
   { "name": "localsend", "from": "private\\localsend", "to": "%APPDATA%\\LocalSend", "merge": ["*"] },
   { "name": "localsend", "from": "localsend", "to": "%APPDATA%\\LocalSend", "merge": ["*"] },
-  { "name": "prism", "from": "prism", "to": "%APPDATA%\\PrismLauncher", "merge": ["*.cfg", "*voicechat-client.properties"] },
-  { "name": "prism", "from": "private\\prism", "to": "%APPDATA%\\PrismLauncher", "skip": ["*\\saves\\*", "*\\mods\\*", "*\\mrpack\\*", "*\\resourcepacks\\*", "*.cfg", "*\\options.txt"] },
+  { "name": "prism", "from": "prism", "to": "%APPDATA%\\PrismLauncher", "merge": ["*.cfg", "*.json", "*voicechat-client.properties"], "loose": ["*.toml", "*.properties", "*.yml", "*.json5", "*.txt"] },
+  { "name": "prism", "from": "private\\prism", "to": "%APPDATA%\\PrismLauncher", "skip": ["*\\saves\\*", "*\\mods\\*", "*\\mrpack\\*", "*\\resourcepacks\\*", "*.cfg", "*\\options.txt", "*accounts.json"], "merge": ["*.json"], "loose": ["*.toml", "*.properties", "*.yml", "*.json5", "*.txt"] },
   { "name": "prism", "from": "minecraft", "to": "%APPDATA%\\PrismLauncher\\instances\\1.21.11\\minecraft\\resourcepacks\\nord" },
   { "name": "prism", "from": "minecraft", "to": "%APPDATA%\\PrismLauncher\\instances\\26.1.2\\minecraft\\resourcepacks\\nord" },
-  { "name": "prism", "from": "private\\packs", "to": "%APPDATA%\\PrismLauncher\\instances\\1.21.11\\minecraft\\resourcepacks" }
+  { "name": "prism", "from": "walksylib", "to": "%APPDATA%\\WalksyLib", "merge": ["*"] }
 ]

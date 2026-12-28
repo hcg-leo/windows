@@ -3,7 +3,7 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize]
 "AppsUseLightTheme"=dword:00000000
 "SystemUsesLightTheme"=dword:00000000
-"ColorPrevalence"=dword:00000000
+"ColorPrevalence"=dword:00000001
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM]
 "AccentColor"=dword:ff40342e
@@ -20,6 +20,7 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Control Panel\Desktop]
 "AutoColorization"=dword:00000000
 "WindowArrangementActive"="1"
+"JPEGImportQuality"=dword:00000064
 
 [HKEY_CURRENT_USER\Environment]
 "QT_SCALE_FACTOR"="0.8333"
@@ -68,6 +69,7 @@ Windows Registry Editor Version 5.00
 "DelegationTerminal"="{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}"
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced]
+"DisabledHotkeys"=hex(2):31,00,32,00,33,00,34,00,35,00,36,00,37,00,38,00,39,00,30,00,51,00,57,00,54,00,00,00
 "TaskbarAl"=dword:00000000
 "TaskbarSd"=dword:00000000
 "TaskbarBadges"=dword:00000000
@@ -93,6 +95,8 @@ Windows Registry Editor Version 5.00
 "LaunchTo"=dword:00000001
 "ShowSyncProviderNotifications"=dword:00000000
 "MultiTaskingAltTabFilter"=dword:00000003
+"AutoCheckSelect"=dword:00000000
+"ExtendedUIHoverTime"=dword:00000001
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer]
 "ShowRecent"=dword:00000000
@@ -103,12 +107,70 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\NamingTemplates]
 "ShortcutNameTemplate"="\"%s.lnk\""
 
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings]
+"TaskbarEndTask"=dword:00000001
+
+[HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\SearchSettings]
+"IsDynamicSearchBoxEnabled"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer]
+"DisableSearchBoxSuggestions"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\Education]
+"IsEducationEnvironment"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\Start]
+"ConfigureStartPins"="{\"pinnedList\":[]}"
+"ConfigureStartPins_ProviderSet"=dword:00000001
+"HideRecommendedSection"=dword:00000001
+"HideUserTile"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\FlyoutMenuSettings]
+"ShowLockOption"=dword:00000000
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons]
+"29"="C:\\Windows\\System32\\shell32.dll,-50"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation]
+"DisableStartupSound"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\EditionOverrides]
+"UserSetting_DisableStartupSound"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WorkplaceJoin]
+"BlockAADWorkplaceJoin"=dword:00000001
+
+[HKEY_CURRENT_USER\Control Panel\Accessibility\Keyboard Response]
+"Flags"="2"
+
+[HKEY_CURRENT_USER\Control Panel\Accessibility\MouseKeys]
+"Flags"="130"
+
+[HKEY_CURRENT_USER\Control Panel\Accessibility\StickyKeys]
+"Flags"="2"
+
+[HKEY_CURRENT_USER\Control Panel\Accessibility\ToggleKeys]
+"Flags"="34"
+
+[HKEY_CURRENT_USER\Software\Microsoft\Narrator\NoRoam]
+"WinEnterLaunchEnabled"=dword:00000000
+
+[HKEY_CURRENT_USER\Software\Microsoft\Multimedia\Audio]
+"UserDuckingPreference"=dword:00000003
+
+[HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\OneNote\Options\Other]
+"EnableCopilot"=dword:00000000
+"EnableCopilotNotebooks"=dword:00000000
+"EnableCopilotSkittle"=dword:00000000
+"RunSystemTrayApp"=dword:00000000
+
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search]
 "SearchboxTaskbarMode"=dword:00000000
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Start]
 "ShowRecentList"=dword:00000000
 "ShowFrequentList"=dword:00000000
+"AllAppsViewMode"=dword:00000002
 
 [HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\PushNotifications]
 "ToastEnabled"=dword:00000000
@@ -116,6 +178,7 @@ Windows Registry Editor Version 5.00
 [HKEY_CURRENT_USER\Control Panel\Mouse]
 "MouseSensitivity"="4"
 "MouseSpeed"="0"
+"MouseHoverTime"="1"
 "MouseThreshold1"="0"
 "MouseThreshold2"="0"
 
@@ -187,19 +250,42 @@ Windows Registry Editor Version 5.00
 "NoCustomizeThisFolder"=dword:00000001
 "NoNetConnectDisconnect"=dword:00000001
 
-[HKEY_CURRENT_USER\Software\qView\qView]
-"firstlaunch"="true"
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer]
+"SettingsPageVisibility"="hide:home;backup;findmydevice;sync;workplace;family-group;windowsinsider;mobile-devices;maps;delivery-optimization;notifications;crossdevice;remotedesktop;gaming-gamebar;windowsupdate;windowsupdate-action;windowsupdate-history;windowsupdate-options;windowsupdate-optionalupdates"
 
-[HKEY_CURRENT_USER\Software\qView\qView\options]
-"bgcolorenabled"="true"
-"bgcolor"="#2e3440"
-"titlebarmode"="1"
-"forcedarkmode"="true"
-"saverecents"="false"
-"quitonlastwindow"="true"
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Chromium]
+"AIModeSettings"=dword:00000001
+"BackgroundModeEnabled"=dword:00000000
+"BrowserLabsEnabled"=dword:00000000
+"BrowserSignin"=dword:00000000
+"BookmarkBarEnabled"=dword:00000000
+"DefaultBrowserSettingEnabled"=dword:00000000
+"DefaultNotificationsSetting"=dword:00000002
+"DefaultGeolocationSetting"=dword:00000002
+"GenAiDefaultSettings"=dword:00000002
+"GenAILocalFoundationalModelSettings"=dword:00000001
+"GeminiSettings"=dword:00000001
+"HighEfficiencyModeEnabled"=dword:00000001
+"EnableMediaRouter"=dword:00000000
+"MetricsReportingEnabled"=dword:00000000
+"NTPCardsVisible"=dword:00000000
+"NTPCustomBackgroundEnabled"=dword:00000000
+"PasswordManagerEnabled"=dword:00000000
+"PromotionsEnabled"=dword:00000000
+"SearchSuggestEnabled"=dword:00000000
+"ShoppingListEnabled"=dword:00000000
+"SpellCheckServiceEnabled"=dword:00000000
+"TranslateEnabled"=dword:00000000
 
-[HKEY_CURRENT_USER\Software\Classes\qView.1\shell\open\command]
-@=hex(2):22,00,25,00,4c,00,4f,00,43,00,41,00,4c,00,41,00,50,00,50,00,44,00,41,00,54,00,41,00,25,00,5c,00,50,00,72,00,6f,00,67,00,72,00,61,00,6d,00,73,00,5c,00,71,00,56,00,69,00,65,00,77,00,5c,00,71,00,56,00,69,00,65,00,77,00,2e,00,65,00,78,00,65,00,22,00,20,00,2d,00,73,00,74,00,79,00,6c,00,65,00,73,00,68,00,65,00,65,00,74,00,20,00,22,00,25,00,41,00,50,00,50,00,44,00,41,00,54,00,41,00,25,00,5c,00,71,00,56,00,69,00,65,00,77,00,5c,00,6e,00,6f,00,72,00,64,00,2e,00,71,00,73,00,73,00,22,00,20,00,22,00,25,00,31,00,22,00,00,00
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Chromium\ExtensionInstallForcelist]
+"1"="ddkjiahejlhfcafbddmgiahcphecmpfh"
+"2"="iiimjhjmejmkmkhjbcmjfmainoplhiob"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Chromium\3rdparty\extensions\ddkjiahejlhfcafbddmgiahcphecmpfh\policy]
+"defaultFiltering"="complete"
+"disableFirstRunPage"=dword:00000001
+"showBlockedCount"=dword:00000000
+"rulesets"="[\"+annoyances-cookies\",\"+annoyances-overlays\",\"+annoyances-widgets\",\"+annoyances-notifications\",\"+annoyances-others\"]"
 
 [HKEY_CURRENT_USER\Software\GSettings\com\github\flxzt\rnote]
 "color-scheme"="force-dark"
@@ -238,3 +324,9 @@ Windows Registry Editor Version 5.00
 "CascadedMenu"=dword:00000001
 "ContextMenu"=dword:ffffd3ff
 "MenuIcons"=dword:00000000
+
+[HKEY_USERS\S-1-5-19\Software\Microsoft\Windows\CurrentVersion\Run]
+"OneDriveSetup"=-
+
+[HKEY_USERS\S-1-5-20\Software\Microsoft\Windows\CurrentVersion\Run]
+"OneDriveSetup"=-

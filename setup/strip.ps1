@@ -1,6 +1,4 @@
-# everything here is off because nothing breaks without it. what was on before is logged in %LOCALAPPDATA%\windows-setup\backup\services.txt
 
-# 4 is off, 3 only starts when something asks for it
 $services = [ordered]@{
     'wuauserv' = 4; 'UsoSvc' = 4; 'WaaSMedicSvc' = 4; 'DoSvc' = 4
     'SCardSvr' = 4; 'ScDeviceEnum' = 4; 'SCPolicySvc' = 4; 'UmRdpService' = 4; 'TabletInputService' = 4; 'TapiSrv' = 4
@@ -13,22 +11,19 @@ $services = [ordered]@{
     'XblAuthManager' = 4; 'XblGameSave' = 4; 'XboxNetApiSvc' = 4
     'WSearch' = 4; 'TrkWks' = 4; 'iphlpsvc' = 4; 'lmhosts' = 4; 'SSDPSRV' = 4; 'Spooler' = 4; 'ShellHWDetection' = 4
     'CDPSvc' = 4; 'CDPUserSvc' = 4; 'WpnService' = 4; 'WpnUserService' = 4; 'PenService' = 4; 'cbdhsvc' = 4
-    'SensorService' = 4; 'SensrSvc' = 4; 'SensorDataService' = 4; 'ElanTouchXiSvc' = 4
+    'SensrSvc' = 4; 'SensorDataService' = 4; 'ElanTouchXiSvc' = 4
     'DolbyDAXAPI' = 4; 'IntelAudioService' = 4; 'RtkAudioUniversalService' = 4; 'cplspcon' = 4; 'Intel(R) Platform License Manager Service' = 4
-    'jhi_service' = 3; 'StiSvc' = 3; 'ClickToRunSvc' = 3; 'AppXSvc' = 3
-    # drivers: network drives, netbios, network discovery, data usage, onedrive files, containers and old program fixes
+    'jhi_service' = 3; 'StiSvc' = 3; 'ClickToRunSvc' = 3; 'AppXSvc' = 3; 'SensorService' = 3
     'mrxsmb20' = 4; 'mrxsmb' = 4; 'bowser' = 4; 'Dfsc' = 4; 'NetBIOS' = 4; 'NetBT' = 4; 'lltdio' = 4; 'rspndr' = 4; 'MsLldp' = 4
     'NdisCap' = 4; 'tcpipreg' = 4; 'Ndu' = 4; 'BthPan' = 4; 'CldFlt' = 4; 'storqosflt' = 4; 'wcifs' = 4; 'UnionFS' = 4; 'luafv' = 4
     'FileCrypt' = 4; 'UCPD' = 4; 'rdbss' = 4; 'CimFS' = 4; 'Beep' = 4; 'cdrom' = 3
 }
-# the only windows tasks that stay on
 $tasks = @(
     'Bluetooth\*', 'BrokerInfrastructure\*', 'CertificateServicesClient\AikCertEnrollTask', 'CloudExperienceHost\*', 'Defrag\*'
     'DirectX\DXGIAdapterCache', 'License Manager\*', 'NlaSvc\*', 'Plug and Play\*', 'Shell\CreateObjectTask', 'SoftwareProtectionPlatform\*'
     'StateRepository\*', 'Task Manager\*', 'TextServicesFramework\*', 'Time Synchronization\*', 'Time Zone\*', 'TPM\*', 'WCM\*'
     'Windows Defender\*', 'Windows Filtering Platform\*', 'WlanSvc\MoProfileManagement'
 )
-# these share a process instead of having one each
 $shared = 'CryptSvc', 'StorSvc', 'Audiosrv'
 $devices = @(
     'ROOT\KDNIC\*'
@@ -37,16 +32,15 @@ $devices = @(
     'PCI\VEN_8086&DEV_A74F&*'
     '{DD8E82AE-334B-49A2-AEAE-AEB0FD5C40DD}\DETECTIONVERIFICATION\*'
 )
-# these stay but may not run. windows tries to repair them at every sign in when they are gone
 $hosts = @(
     "$env:SystemRoot\System32\wuaueng.dll"
     "$env:SystemRoot\System32\WaaSMedicSvc.dll"
     "$env:SystemRoot\System32\upfc.exe"
     "$env:SystemRoot\System32\ShellHost.exe"
+    "$env:SystemRoot\System32\Microsoft.Data.UsageAndQualityInsights.MaintenanceTask.exe"
     "$env:CommonProgramFiles\microsoft shared\ink\TabTip.exe"
     "$env:SystemRoot\System32\DriverStore\FileRepository\ipf_cpu.inf_*\ipf_helper.exe"
 )
-# office puts these back whenever it installs
 $office = 'aimgr', 'Microsoft.Office.ActionsServer', 'Microsoft.OfficePushNotificationUtility', 'Microsoft.Office.OneNoteVirtualPrinter'
 
 function Stop-Services {
@@ -104,6 +98,10 @@ function Remove-OfficeExtras {
     }
     $office | ForEach-Object { Get-AppxPackage -AllUsers $_ } | ForEach-Object { Remove-AppxPackage -AllUsers $_.PackageFullName; "app|$($_.Name)" }
     Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup')) 'Send to OneNote.lnk') -ErrorAction SilentlyContinue
+    $root = Join-Path $env:ProgramFiles 'Microsoft Office\root'
+    $extras = @(Get-Item "$root\Office16\AI", "$root\vfs\*\Microsoft Shared\Office16\AI" -ErrorAction SilentlyContinue)
+    $extras += Get-Item "$root\Office16\sdxs\*\manifest.xml" -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -notmatch 'Name="Notebook"' } | ForEach-Object Directory
+    if ($extras) { $extras | Remove-Item -Recurse -Force; 'office|extras' }
 }
 
 function Invoke-Strip {

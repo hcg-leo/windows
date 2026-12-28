@@ -32,7 +32,6 @@ function Get-Github($repo, $path) {
 }
 
 function Get-Release($repo, $pattern) {
-    # the newest release does not always have a windows download
     foreach ($path in 'releases/latest', 'releases?per_page=10') {
         foreach ($release in Get-Github $repo $path) {
             if ($release.draft -or $release.prerelease) { continue }
@@ -67,15 +66,13 @@ function Install-Binary($file, $folder = $bin, $name = (Split-Path $file -Leaf))
     & $clean
     if (Test-Path -LiteralPath $target) { Move-Item -LiteralPath $target "$target.old$(Get-Date -Format HHmmss)" }
     Copy-Item -LiteralPath $file $target
+    if ($name -match '^(.+-)\d+\.dll$') { Get-ChildItem -LiteralPath $folder -Filter "$($matches[1])*.dll" | Where-Object Name -ne $name | Remove-Item -Force }
     & $clean
 }
 
-# discord and localsend are patched, so they are built here. the result is kept in config\private\apps and only
-# built again when the patch or version changes. the compilers are installed for that and removed after
 function Install-Compilers {
     if ($script:compilers) { return }
     $script:compilers = $true
-    # without this the compiler stays open afterwards and cannot be removed
     $env:MSBUILDDISABLENODEREUSE = '1'
     $list = '--quiet --wait --norestart --nocache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
     Run (Get-Command winget).Source @('install', '--id', 'Microsoft.VisualStudio.2022.BuildTools', '--exact', '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity', '--override', $list) -ok 0, 3010, -1978335189 -log 'buildtools'
@@ -94,7 +91,6 @@ function Remove-Compilers {
         Run $setup @('uninstall', '--installPath', "$vs\2022\BuildTools", '--quiet', '--norestart', '--force') -ok 0, 3010 -log 'buildtools'
         Run $setup @('/uninstall', '--quiet') -ok 0, 3010 -log 'buildtools'
     }
-    # its uninstaller forgets these two
     Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' |
         Where-Object { $_.DisplayName -in 'vs_CoreEditorFonts', 'Windows SDK AddOn' } |
         ForEach-Object { Run "$env:SystemRoot\System32\msiexec.exe" @('/x', $_.PSChildName, '/qn', '/norestart') -ok 0, 1605, 3010 -log 'buildtools' }
@@ -102,6 +98,7 @@ function Remove-Compilers {
         $vs, "${env:ProgramFiles(x86)}\Windows Kits", $build
         "$env:LOCALAPPDATA\Microsoft\VisualStudio", "$env:ProgramData\Microsoft\VisualStudio", "$env:ProgramData\Microsoft DevDiv"
         "$env:APPDATA\Visual Studio Setup", "$env:APPDATA\NuGet", "$env:APPDATA\.dart-tool"
+        "$env:TEMP\dd_*", "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\AC\INetCache\*"
     )
     Remove-Item $left -Recurse -Force -ErrorAction SilentlyContinue
     'removed'
@@ -117,13 +114,16 @@ function Get-Tool($name, $url, $hash) {
 }
 
 function Install-Rust {
+    $env:CARGO_PROFILE_RELEASE_LTO = 'fat'
+    $env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS = '1'
+    $env:RUSTFLAGS = '-C target-feature=+crt-static -C target-cpu=native'
     $env:RUSTUP_HOME = Join-Path $build 'rustup'
     $env:CARGO_HOME = Join-Path $build 'cargo'
+    $env:Path = "$env:CARGO_HOME\bin;$env:Path"
     if (Test-Path "$env:CARGO_HOME\bin\cargo.exe") { return }
     $rustup = Join-Path (New-Folder $build) 'rustup-init.exe'
     (New-Object Net.WebClient).DownloadFile('https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe', $rustup)
     Run $rustup @('-y', '--no-modify-path', '--profile', 'minimal') -log 'rust'
-    $env:Path = "$env:CARGO_HOME\bin;$env:Path"
 }
 
 function Get-Source($app) {
@@ -147,7 +147,6 @@ $recipes = @{
         $env:Path = "$venv\Scripts;$nasm;$env:Path"
         $env:NASM = $env:ASM_NASM = "$nasm\nasm.exe"
         $env:LIBCLANG_PATH = "$venv\Lib\site-packages\clang\native"
-        $env:CARGO_PROFILE_RELEASE_LTO = 'false'
         $env:CARGO_NET_GIT_FETCH_WITH_CLI = 'true'
         $free = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB)
         $env:CARGO_BUILD_JOBS = [Math]::Max(2, [Math]::Min([Environment]::ProcessorCount, $free - 2))
@@ -172,21 +171,28 @@ $recipes = @{
             Run "$env:SystemRoot\System32\cmd.exe" (@('/d', '/c', $flutter) + ($step -split ' ')) (Join-Path $src 'app') -log $app.name
         }
         $made = "$src\app\build\windows\x64\runner\Release"
-        # a new windows does not have these
         Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC143.CRT\*" $made -Include 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'
         "$made\*"
     }
 }
 
+function Get-Mark($app) {
+    $text = "${function:Install-Rust}$($recipes[$app.name])" + [IO.File]::ReadAllText((Join-Path $config $app.patch)) -replace '\r'
+    $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($text))
+    "$($app.tag) $(-join ($hash[0..5] | ForEach-Object { $_.ToString('x2') }))"
+}
+
 function Install-Source($app) {
-    $version = "$($app.tag) $((Get-FileHash (Join-Path $config $app.patch)).Hash.Substring(0, 12))"
+    $version = Get-Mark $app
     if ((Test-App $app) -and (Get-Versions)[$app.name] -eq $version) { return "$($app.tag) already" }
     $kept = Join-Path $config "private\apps\$($app.link)"
     $mark = "$kept.txt"
     $same = (Test-Path $mark) -and [IO.File]::ReadAllText($mark).Trim() -eq $version
     if (-not $same) {
         Install-Compilers
-        $made = & $recipes[$app.name] $app (Get-Source $app) | Select-Object -Last 1
+        $was = [Environment]::GetEnvironmentVariables()
+        try { $made = & $recipes[$app.name] $app (Get-Source $app) | Select-Object -Last 1 }
+        finally { foreach ($name in @([Environment]::GetEnvironmentVariables().Keys)) { [Environment]::SetEnvironmentVariable($name, $was[$name]) } }
         if (Test-Path $kept) { Remove-Item -LiteralPath $kept -Recurse -Force }
         Copy-Item $made (New-Folder $kept) -Recurse
         [IO.File]::WriteAllText($mark, $version)
@@ -244,17 +250,21 @@ function Install-Release($app) {
     $release = Get-Release $app.repo $app.asset
     $version = if ($release.Asset.digest) { "$($release.Tag) $($release.Asset.digest)" } else { $release.Tag }
     if ((Test-App $app) -and (Get-Versions)[$app.name] -eq $version) { return "$($release.Tag) already" }
+    if ($app.busy -and (Get-Process $app.busy -ErrorAction SilentlyContinue)) { return "$($release.Tag) is out, close $($app.busy) and run this again" }
     $file = Get-Asset $release.Asset
     if ($app.bin) {
         $to = if ($app.to) { [Environment]::ExpandEnvironmentVariables($app.to) } else { $bin }
-        $from = if ($file -like '*.exe') { Split-Path $file } else { Expand-Zip $file }
         if ($app.to) { Get-Process ([IO.Path]::GetFileNameWithoutExtension($app.check)) -ErrorAction SilentlyContinue | Stop-Process -Force -PassThru | Wait-Process -Timeout 5 }
-        foreach ($name in $app.bin) {
-            Install-Binary (Get-ChildItem $from -Recurse -Filter $name | Select-Object -First 1).FullName $to
+        if ($file -like '*.exe') { Install-Binary $file $to $app.bin[0] }
+        else {
+            $from = Expand-Zip $file
+            foreach ($name in $app.bin) { Get-ChildItem $from -Recurse -Filter $name | ForEach-Object { Install-Binary $_.FullName $to } }
         }
     } elseif ($app.folder) {
         $to = New-Folder (Join-Path $programs $app.folder)
         Get-ChildItem (Expand-Zip $file) | Copy-Item -Destination $to -Recurse -Force
+    } elseif ($file -like '*.msixbundle') {
+        Add-AppxPackage $file
     } elseif ($file -like '*.msi') {
         Run "$env:SystemRoot\System32\msiexec.exe" @('/i', $file, '/qn', '/norestart') -ok @(0, 3010)
     } else {
@@ -271,7 +281,6 @@ function Set-Opener($id, $exe, $types) {
         $key = "HKCU:\Software\Classes\.$type"
         if (-not (Test-Path $key)) { [void](New-Item $key -Force) }
         Set-ItemProperty $key '(default)' $id
-        # windows asks which app to use until the app is on this list
         $list = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.$type\OpenWithList"
         if ((Get-ItemProperty $list -ErrorAction SilentlyContinue).MRUList) { continue }
         [void](New-Item $list -Force)
@@ -285,25 +294,39 @@ function Complete-App($name) {
         $mpv = Join-Path $programs 'mpv\mpv.exe'
         Run $mpv @('--register') -log 'mpv'
         New-Shortcut (Join-Path $menu 'mpv.lnk') $mpv '--player-operation-mode=pseudo-gui'
+        $view = 'HKCU:\Software\Classes\mpv.image\shell\open\command'
+        if (-not (Test-Path $view)) { [void](New-Item $view -Force) }
+        Set-ItemProperty $view '(default)' "`"$mpv`" --profile=image `"%1`""
+        Set-Opener 'mpv.image' 'mpv.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff'
         Set-Opener 'io.mpv.file' 'mpv.exe' 'mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v', 'wmv', 'mpg', 'mpeg', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'wma'
-    } elseif ($name -eq 'qview') {
-        Set-Opener 'qView.1' 'qView.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'ico', 'tif', 'tiff'
+    } elseif ($name -eq 'librewolf') {
+        $link = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\LibreWolf\LibreWolf.lnk'
+        $to = Join-Path $menu 'LibreWolf.lnk'
+        if ((Test-Path $link) -and -not (Test-Path $to)) { Move-Item $link $to }
     } elseif ($name -eq 'chromium') {
-        # the end of its names is different on every install
         $ids = (Get-ChildItem 'HKCU:\Software\Classes' | Where-Object PSChildName -match '^Chromium(HTM|PDF)').PSChildName
         Set-Opener ($ids -like '*HTM*')[0] 'chrome.exe' 'html', 'htm', 'xhtml', 'svg'
         Set-Opener ($ids -like '*PDF*')[0] 'chrome.exe' 'pdf'
+    } elseif ($name -eq '7zip') {
+        $to = Join-Path $env:ProgramFiles '7-Zip'
+        $dark = Expand-Zip (Get-Asset (Get-Release 'ozone10/7zip-Dark7zip' '-x64\.zip$').Asset)
+        Copy-Item "$dark\7zFM.exe", "$dark\7zG.exe", (Join-Path $config 'patches\7zDark.ini') $to -Force
+        Remove-Item "$to\Lang", "$to\7-zip.chm", "$to\History.txt", "$to\readme.txt", "$to\descript.ion" -Recurse -Force -ErrorAction SilentlyContinue
+    } elseif ($name -eq 'python') {
+        Run (Get-Python) @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'pillow') -log $name
+    } elseif ($name -eq 'protonvpn') {
+        Get-ChildItem (Join-Path $env:ProgramFiles 'Proton\VPN\v*') -Directory | Sort-Object { [version]$_.Name.Substring(1) } | Select-Object -SkipLast 1 | ForEach-Object { takeown /f "$($_.FullName)\ServiceData" /r /a /d y | Out-Null; icacls "$($_.FullName)\ServiceData" /reset /t /c /q | Out-Null; Remove-Item -LiteralPath $_.FullName -Recurse -Force }
     } elseif ($name -eq 'autohotkey') {
         Start-Script 'wm'
     } elseif ($name -eq 'onenote') {
         [void](Invoke-Strip)
     } elseif ($name -eq 'wpods') {
         $css = Join-Path $env:ProgramFiles 'WPods\web\app.css'
-        $text = ([IO.File]::ReadAllText($css) -split '/\* nord \*/')[0].TrimEnd()
-        [IO.File]::WriteAllText($css, "$text`n" + [IO.File]::ReadAllText((Join-Path $config 'patches\wpods.css')))
+        $theme = [IO.File]::ReadAllText((Join-Path $config 'patches\wpods.css'))
+        $text = ([IO.File]::ReadAllText($css) -split [regex]::Escape(($theme -split '\r?\n')[0]))[0].TrimEnd()
+        [IO.File]::WriteAllText($css, "$text`n$theme")
         Copy-Item (Join-Path $config 'patches\wpods.js') (Join-Path $env:ProgramFiles 'WPods\web\osd.js') -Force
         Copy-Item (Join-Path $config 'patches\wpods-popup.js') (Join-Path $env:ProgramFiles 'WPods\web\popup.js') -Force
-        # shown as airpods, but its files and service keep their name so updates still work
         foreach ($file in 'en-GB', 'en-US') {
             $file = Join-Path $env:ProgramFiles "WPods\locales\$file.json"
             $lines = [IO.File]::ReadAllLines($file) | ForEach-Object { if ($_ -match '^(\s*"(?!legal\.)[^"]+":)(.*)$') { $matches[1] + $matches[2].Replace('WPods', 'airpods') } else { $_ } }
@@ -311,9 +334,19 @@ function Complete-App($name) {
         }
         $link = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\WPods.lnk'
         if (Test-Path $link) { Move-Item $link (Join-Path (Split-Path $link) 'airpods.lnk') -Force }
-        # the bar starts it, so let a normal user start the service
         sc.exe sdset WPodsService 'D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)' | Out-Null
     }
+}
+
+function Clear-Menu {
+    $junk = 'Accessibility', 'Accessories', 'Administrative Tools', 'Git', 'Microsoft Office Tools', 'Python 3*', 'USBip', 'Windows PowerShell',
+        '7-Zip\7-Zip Help.lnk', 'LibreWolf', 'System Tools\Command Prompt.lnk', 'System Tools\Run.lnk',
+        'Administrative Tools.lnk', 'AutoHotkey *.lnk', 'Sticky Notes (new).lnk', 'Visual Studio Installer.lnk', 'Visual Studio 2022'
+    $found = @(foreach ($menu in $env:ProgramData, $env:APPDATA) {
+        foreach ($one in $junk) { Get-Item (Join-Path $menu "Microsoft\Windows\Start Menu\Programs\$one") -Force -ErrorAction SilentlyContinue }
+    })
+    $found | Remove-Item -Recurse -Force
+    "$($found.Count) entries cleared"
 }
 
 function Install-App($app) {
@@ -339,4 +372,5 @@ function Invoke-Apps($names) {
     }
     if ($script:compilers) { Step 'compilers' 'remove them' { Remove-Compilers } }
     Step 'path' "add $bin" { [void](New-Folder $bin); Add-UserPath $bin; 'done' }
+    Step 'menu' 'clear the extra start menu entries' { Clear-Menu }
 }
