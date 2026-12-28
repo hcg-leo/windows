@@ -1,0 +1,75 @@
+{
+  "Extensions": {
+    "uBlock0@raymondhill.net": {
+      "userSettings": [["userFiltersTrusted", "true"]],
+      "toOverwrite": {
+        "filterLists": [
+          "user-filters",
+          "ublock-filters",
+          "ublock-badware",
+          "ublock-privacy",
+          "ublock-unbreak",
+          "ublock-quick-fixes",
+          "easylist",
+          "easyprivacy",
+          "adguard-spyware-url",
+          "urlhaus-1",
+          "curben-phishing",
+          "plowe-0",
+          "fanboy-cookiemonster",
+          "ublock-cookies-easylist",
+          "easylist-annoyances",
+          "easylist-chat",
+          "easylist-newsletters",
+          "easylist-notifications",
+          "ublock-annoyances"
+        ],
+        "filters": [
+          "||fonts.googleapis.com/css$css",
+          "@@||fonts.googleapis.com/css*Material$css",
+          "||fonts.gstatic.com^$font",
+          "@@||fonts.gstatic.com/s/material$font",
+
+          "||youtube.com/youtubei/v1/log_event$xhr",
+          "||youtube.com/generate_204",
+          "||ytimg.com/generate_204",
+          "||youtube.com/s/search/audio/",
+
+          "||discord.com/api/*/quests",
+          "||discord.com/api/*/promotions",
+          "||discord.com/api/*/collectibles-marketing",
+          "||discord.com/api/*/billing/user-offer",
+          "||discord.com/api/*/billing/checkout-recovery",
+          "||discord.com/api/*/referrals/",
+          "||discord.com/api/*/clips/autoclips/",
+          "||discord.com/api/*/content-inventory/",
+          "||cdn.discordapp.com/detectables/",
+          "||cdn.discordapp.com/changelogs/",
+
+          "||reddit.com/svc/events/",
+
+          "||github.com/*/graphs/participation",
+          "||github.com/in-product-messaging/",
+
+          "||unpkg.com/@rive-app/$domain=chess.com",
+          "||assets-coaches.chess.com/*.riv",
+          "||assets-flair.chess.com^",
+          "||assets-configurator.chess.com^",
+          "||api.chess.com/rpc/chesscom.flair.",
+          "chess.com/play/online##+js(no-fetch-if, /explanation-engine|text-and-audio/)",
+          "chess.com/game/##+js(no-fetch-if, /explanation-engine|text-and-audio/)",
+
+          "||apple.com/wss/fonts/$domain=icloud.com",
+          "||icloud.com/fonts/$font",
+
+          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, mediabar.config, '{\"__v\":1,\"layout\":\"classic\",\"enableTrailers\":false,\"slideAnimationEnabled\":false,\"fadeTransitionDuration\":0,\"maxItems\":12,\"maxDots\":1,\"shuffleInterval\":30000}')",
+          "||youtube.com^$domain=jellyfin.hcg-leo.duckdns.org",
+          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, enableautobitratebitrate-Video-false, false)",
+          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, enableautobitratebitrate-Audio-false, false)",
+          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, maxbitrate-Video-false, 200000000)",
+          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, maxbitrate-Audio-false, 200000000)"
+        ]
+      }
+    }
+  }
+}
