@@ -1,5 +1,4 @@
 <Configuration>
-  <!-- free onenote turns into the full office suite when a school account signs in, this edition with everything else left out does not -->
   <Add OfficeClientEdition="64" Channel="Current">
     <Product ID="O365ProPlusRetail">
       <Language ID="en-gb" />

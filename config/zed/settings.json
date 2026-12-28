@@ -1,17 +1,21 @@
 {
-  "diff_view_style": "split",
-  "cli_default_open_behavior": "existing_window",
   "base_keymap": "VSCode",
   "vim_mode": true,
   "autosave": { "after_delay": { "milliseconds": 1000 } },
   "format_on_save": "modifications",
   "prettier": { "allowed": true },
   "mouse_wheel_zoom": true,
-  "auto_update": false,
-  "disable_ai": true,
+  "cli_default_open_behavior": "existing_window",
+  "diff_view_style": "split",
   "use_system_prompts": false,
   "session": { "trust_all_worktrees": true },
+
+  "auto_update": false,
+  "disable_ai": true,
   "telemetry": { "diagnostics": false, "metrics": false },
+  "suggest_extensions": false,
+  "enable_language_server": false,
+  "languages": { "Python": { "enable_language_server": true, "language_servers": ["ty", "ruff"] } },
 
   "theme": "Nord Dark",
   "ui_font_family": "Geist Mono",
@@ -19,47 +23,25 @@
   "ui_font_size": 13.3,
   "buffer_font_size": 12.5,
   "reduce_motion": "on",
+  "rounded_selection": false,
   "inline_code_actions": false,
+  "title_bar": { "show": "never" },
   "tab_bar": { "show": false },
-  "scrollbar": { "show": "never" },
-  "minimap": {
-    "show": "always",
-    "thumb": "always",
-    "thumb_border": "none",
-    "current_line_highlight": "none",
-    "max_width_columns": 40
-  },
-  "gutter": { "bookmarks": false, "breakpoints": false, "folds": false, "runnables": false },
-  "toolbar": { "agent_review": false, "quick_actions": false, "selections_menu": false },
-  "title_bar": {
-    "show_branch_name": false,
-    "show_project_items": false,
-    "show_onboarding_banner": false,
-    "show_sign_in": false,
-    "show_user_menu": false,
-    "show_user_picture": false
-  },
-  "status_bar": { "active_language_button": false },
-  "git": { "inline_blame": { "location": "status_bar", "show_commit_summary": true } },
+  "toolbar": { "breadcrumbs": false, "quick_actions": false, "selections_menu": false, "agent_review": false },
+  "scrollbar": { "show": "always", "cursors": false, "git_diff": false, "search_results": false, "selected_text": false, "selected_symbol": false, "diagnostics": "none", "axes": { "horizontal": false } },
+  "gutter": { "bookmarks": false, "breakpoints": false, "folds": false, "runnables": false, "min_line_number_digits": 3 },
+  "status_bar": { "show_active_file": true, "active_language_button": false, "cursor_position_button": false },
+  "global_lsp_settings": { "button": false },
+  "diagnostics": { "button": false },
+  "search": { "button": false },
 
-  "project_panel": { "button": false, "dock": "left", "file_icons": false, "folder_icons": false },
+  "git": { "inline_blame": { "enabled": false } },
+  "project_panel": { "button": false, "dock": "left", "file_icons": false, "folder_indicator": "chevron" },
   "git_panel": { "button": false, "default_width": 270 },
-  "terminal": {
-    "button": false,
-    "copy_on_select": true,
-    "default_height": 200,
-    "scrollbar": { "show": "always" }
-  },
+  "outline_panel": { "button": false },
   "collaboration_panel": { "button": false },
   "debugger": { "button": false },
-  "diagnostics": { "button": false },
-  "languages": {
-    "CSS": { "language_servers": ["!tailwindcss-language-server", "..."] },
-    "HTML": { "language_servers": ["!tailwindcss-language-server", "..."] }
-  },
-  "global_lsp_settings": { "button": false },
-  "outline_panel": { "button": false },
-  "search": { "button": false },
+  "terminal": { "button": false, "copy_on_select": true, "default_height": 200 },
 
   "ssh_connections": [
     {

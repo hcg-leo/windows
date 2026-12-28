@@ -1,44 +1,81 @@
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
-    "actions": [
-        { "command": { "action": "copy", "singleLine": false }, "keys": "ctrl+c" },
-        { "command": "paste", "keys": "ctrl+v" },
-        { "command": "find", "keys": "ctrl+shift+f" },
-        { "command": { "action": "splitPane", "split": "auto", "splitMode": "duplicate" }, "keys": "alt+shift+d" },
-        { "command": { "action": "moveFocus", "direction": "left" }, "keys": "alt+h" },
-        { "command": { "action": "moveFocus", "direction": "down" }, "keys": "alt+j" },
-        { "command": { "action": "moveFocus", "direction": "up" }, "keys": "alt+k" },
-        { "command": { "action": "moveFocus", "direction": "right" }, "keys": "alt+l" },
-        { "command": "closePane", "keys": "ctrl+shift+w" },
-        { "command": "toggleFocusMode", "keys": "f11" }
-    ],
+    "actions": [],
     "alwaysShowTabs": false,
-    "showTabsInTitlebar": true,
-    "warning.confirmCloseAllTabs": false,
     "copyFormatting": "none",
     "copyOnSelect": false,
     "defaultProfile": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
     "disableAnimations": true,
-    "disabledProfileSources": [
+    "disabledProfileSources":
+    [
         "Windows.Terminal.Azure",
         "Windows.Terminal.VisualStudio"
     ],
     "focusFollowMouse": true,
     "initialCols": 140,
     "initialRows": 33,
+    "keybindings":
+    [
+        {
+            "id": "Terminal.CopyToClipboard",
+            "keys": "ctrl+c"
+        },
+        {
+            "id": "Terminal.PasteFromClipboard",
+            "keys": "ctrl+v"
+        },
+        {
+            "id": "Terminal.FindText",
+            "keys": "ctrl+shift+f"
+        },
+        {
+            "id": "Terminal.MoveFocusRight",
+            "keys": "alt+l"
+        },
+        {
+            "id": "Terminal.MoveFocusUp",
+            "keys": "alt+k"
+        },
+        {
+            "id": "Terminal.DuplicatePaneAuto",
+            "keys": "alt+shift+d"
+        },
+        {
+            "id": "Terminal.MoveFocusLeft",
+            "keys": "alt+h"
+        },
+        {
+            "id": "Terminal.MoveFocusDown",
+            "keys": "alt+j"
+        },
+        {
+            "id": "Terminal.ClosePane",
+            "keys": "ctrl+shift+w"
+        },
+        {
+            "id": "Terminal.ToggleFocusMode",
+            "keys": "f11"
+        }
+    ],
     "launchMode": "focus",
     "centerOnLaunch": true,
-    "newTabMenu": [
-        { "type": "remainingProfiles" }
+    "newTabMenu":
+    [
+        {
+            "type": "remainingProfiles"
+        }
     ],
-    "profiles": {
-        "defaults": {
+    "profiles":
+    {
+        "defaults":
+        {
             "antialiasingMode": "cleartype",
             "bellStyle": "taskbar",
             "colorScheme": "nord",
             "cursorShape": "filledBox",
-            "font": {
+            "font":
+            {
                 "face": "Geist Mono",
                 "size": 9.2
             },
@@ -47,7 +84,8 @@
             "scrollbarState": "hidden",
             "useAcrylic": false
         },
-        "list": [
+        "list":
+        [
             {
                 "commandline": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe -NoLogo",
                 "guid": "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
@@ -62,48 +100,59 @@
             }
         ]
     },
-    "schemes": [
+    "schemes":
+    [
         {
-            "name": "nord",
             "background": "#2E3440",
-            "foreground": "#D8DEE9",
-            "cursorColor": "#88C0D0",
-            "selectionBackground": "#4C566A",
             "black": "#3B4252",
-            "red": "#BF616A",
-            "green": "#A3BE8C",
-            "yellow": "#EBCB8B",
             "blue": "#81A1C1",
-            "purple": "#B48EAD",
-            "cyan": "#88C0D0",
-            "white": "#E5E9F0",
             "brightBlack": "#7B88A1",
-            "brightRed": "#BF616A",
-            "brightGreen": "#A3BE8C",
-            "brightYellow": "#EBCB8B",
             "brightBlue": "#81A1C1",
-            "brightPurple": "#B48EAD",
             "brightCyan": "#8FBCBB",
-            "brightWhite": "#ECEFF4"
+            "brightGreen": "#A3BE8C",
+            "brightPurple": "#B48EAD",
+            "brightRed": "#BF616A",
+            "brightWhite": "#ECEFF4",
+            "brightYellow": "#EBCB8B",
+            "cursorColor": "#88C0D0",
+            "cyan": "#88C0D0",
+            "foreground": "#D8DEE9",
+            "green": "#A3BE8C",
+            "name": "nord",
+            "purple": "#B48EAD",
+            "red": "#BF616A",
+            "selectionBackground": "#4C566A",
+            "white": "#E5E9F0",
+            "yellow": "#EBCB8B"
         }
     ],
+    "showTabsInTitlebar": true,
     "theme": "nord",
-    "themes": [
+    "themes":
+    [
         {
             "name": "nord",
-            "tab": {
+            "tab":
+            {
                 "background": "#3B4252FF",
+                "iconStyle": "default",
                 "showCloseButton": "never",
                 "unfocusedBackground": "#2E3440FF"
             },
-            "tabRow": {
+            "tabRow":
+            {
                 "background": "#2E3440FF",
                 "unfocusedBackground": "#2E3440FF"
             },
-            "window": {
+            "window":
+            {
                 "applicationTheme": "dark",
+                "experimental.rainbowFrame": false,
+                "frame": null,
+                "unfocusedFrame": null,
                 "useMica": false
             }
         }
-    ]
+    ],
+    "warning.confirmCloseAllTabs": false
 }
