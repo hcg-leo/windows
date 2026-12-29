@@ -1,5 +1,5 @@
 class Vpn {
-    static name := "", kind := "", state := 0, since := 0, missed := 0, held := false, echo := false, tick := ObjBindMethod(this, "Watch"), loose := ObjBindMethod(this, "Free")
+    static home := "main", key := "HKCU\Volatile Environment", tries := 0, name := "", kind := "", state := 0, since := 0, missed := 0, held := false, echo := false, tick := ObjBindMethod(this, "Watch"), loose := ObjBindMethod(this, "Free")
 
     static Start() {
         OnMessage(0x8004, (index, *) => (this.Pick(index && index <= Vpns().Length ? Vpns()[index] : ""), 0))
@@ -8,15 +8,24 @@ class Vpn {
                 if this.Service(kind "-" name) = 4
                     this.name := name, this.kind := kind, this.held := true, this.Turn(3)
         if !this.state
-            this.Free()
+            this.Free(), this.First()
     }
+
+    static First() {
+        if !this.state && this.tries < 3 && Online() && RegRead(this.key, "vpn", "") = "" && FileExist(Vault() "\tls\" this.home ".conf")
+            this.tries += 1, this.Pick(this.home, true)
+    }
+
+    static Fine() => this.state = 3 && this.missed < 3
 
     static Free() => SetTimer(this.loose, this.state || !this.Stop() && this.Service("hold", 1) = 1 ? 0 : 100)
 
-    static Item() => Cell("vpn " (this.state = 4 ? "failed" : this.name), this.state = 3 && this.missed < 3 ? Nord.frost : this.state = 4 || this.held ? Nord.red : Nord.soft, (*) => this.Pick(""))
+    static Item() => Cell("vpn " (this.state = 4 ? "failed" : this.name), this.state = 4 || this.held ? Nord.red : Nord.soft, (*) => this.Pick(""))
 
-    static Pick(name) {
+    static Pick(name, alone := false) {
         Critical()
+        if !alone
+            this.tries := 3, RegWrite("seen", "REG_SZ", this.key, "vpn")
         if name = "" && this.held
             Level.Say("vpn", "off")
         this.name := name, this.kind := "", this.held := this.held && name != "", this.Stop(), this.Turn(name != "")
@@ -32,16 +41,17 @@ class Vpn {
     static Retry() {
         if this.kind = "tls" && !this.held
             return (this.Stop(), this.Turn(4))
-        this.kind := this.kind = "udp" ? "udp" : "", this.Stop(), this.Turn(1)
+        again := this.tries = 1 && !this.held, this.tries += again
+        this.kind := this.kind = "udp" && !again ? "udp" : "", this.Stop(), this.Turn(1)
     }
 
-    static Look() => this.state = 3 && SetTimer(this.tick, 200)
+    static Look() => this.state = 3 ? SetTimer(this.tick, 200) : this.First()
 
     static Watch() {
         Critical()
         gone := A_TickCount - this.since
         if this.state = 4
-            return this.Pick("")
+            return (this.Pick("", true), this.First())
         if this.state = 1 {
             if this.Stop()
                 return gone > 10000 && this.Turn(4)
@@ -60,7 +70,7 @@ class Vpn {
             Bar.Refresh()
     }
 
-    static Join() => (this.held := true, this.Service("hold", 0), this.Turn(3), Level.Say("vpn", this.name " on"))
+    static Join() => (RegWrite("seen", "REG_SZ", this.key, "vpn"), this.held := true, this.Service("hold", 0), this.Turn(3), Level.Say("vpn", this.name " on"))
 
     static Stop() {
         busy := false

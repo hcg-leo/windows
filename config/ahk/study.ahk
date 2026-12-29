@@ -18,11 +18,17 @@ class Study {
         return []
     }
 
+    static Left() => RegExMatch(this.text, "^\S+ \d+ (\d+)", &part) ? Max(0, part[1] // 1000 - DateDiff(A_NowUTC, "19700101", "s")) : 0
+
+    static Share() {
+        part := StrSplit(this.text, " "), left := this.Left()
+        return left && part.Length > 4 && part[3] > part[5] ? Max(0.001, 1 - left / (part[3] - part[5]) * 1000) : 0
+    }
+
     static Item() {
-        part := StrSplit(this.text || "- 0 0 0", " ")
-        min := part[1] = FormatTime(, "yyyy-MM-dd") ? Integer(part[2]) : 0, on := part[3] / 1000 > DateDiff(A_NowUTC, "19700101", "s")
-        if !min && !on
-            return 0
-        return Cell(this.Time(min), !on ? Nord.soft : part[4] ? Nord.red : Nord.frost, this.ask)
+        item := Stats.Pair("focus", this.Time(Ceil(this.Left() / 60))), item.click := this.ask
+        if StrSplit(this.text, " ")[4]
+            item.parts[2][2] := Nord.red
+        return item
     }
 }

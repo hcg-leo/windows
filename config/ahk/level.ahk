@@ -68,9 +68,9 @@ class Level {
 
     static Value() => this.name = "vol" ? this.was : this.name = "light" ? this.light : this.said
 
-    static Alone() => this.until && this.name ~= "^(vol|light|keys|battery)$"
+    static Fills() => this.until && this.name ~= "^(vol|light|keys|battery)$"
 
-    static Share() => this.Alone() && RegExMatch(this.Value(), "^\d+", &part) ? Min(part[], 100) / 100 : 0
+    static Share() => RegExMatch(this.Value(), "^\d+", &part) ? Min(part[], 100) / 100 : 0
 
     static Item() => Stats.Pair(this.name, RegExMatch(value := this.Value(), "^\d+$") ? Format("{:3}", value) : value)
 }

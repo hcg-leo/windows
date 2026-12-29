@@ -103,8 +103,6 @@ class Spare {
         if !app := this.loading
             return
         this.loading := 0
-        if !app.many
-            try app.title := WinGetTitle(app.hwnd)
         if !DllCall("IsWindow", "ptr", app.hwnd)
             return (this.Forget(app), app.after := A_TickCount + 60000)
         if app.want || this.Used(app) || DllCall("IsWindowVisible", "ptr", app.hwnd)

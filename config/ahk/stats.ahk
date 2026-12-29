@@ -25,6 +25,8 @@ class Stats {
         row.Push(this.Pair("down", Format("{:5.1f}", this.down)), this.Pair("up", Format("{:5.1f} mbps", this.up)))
         if this.Charge(&text, &low)
             row.Push(this.Pair("battery", text, low))
+        if Vpn.Fine()
+            row.Push(item := this.Pair("vpn", Vpn.name)), item.click := (*) => Vpn.Pick("")
         return row
     }
 

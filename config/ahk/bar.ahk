@@ -149,32 +149,33 @@ class Bar {
             return
         if scan
             this.used := this.Scan()
-        row := [], x := 0, start := this.wide - Px(3), alone := Level.Alone(), status := this.Status()
-        for item in alone ? [] : status
-            start := this.Place(item, start - this.canvas.Width(item.text) - Px(16)) - item.w, row.Push(item)
-        for item in alone ? [] : this.Desktops()
+        row := [clock := this.Clock()], x := 0, start := this.wide - Px(3) - this.canvas.Width(clock.text) - Px(16), this.Place(clock, start)
+        for item in this.Desktops()
             x := this.Place(item, x), row.Push(item)
-        this.Middle(row, x, start), this.canvas.level := Level.Share(), this.canvas.Set(row)
+        this.Middle(row, x, start), this.canvas.level := Level.Fills() ? Level.Share() : Study.Share(), this.canvas.Set(row)
     }
 
     static Place(item, x) => (item.x := x, item.w := Max(item.w, this.canvas.Width(item.text, item.roman ? this.canvas.roman : this.canvas.font) + Px(16)), item.h := this.height, x + item.w)
 
     static Middle(row, left, right) {
-        items := Level.until ? [Level.Item()] : this.peek ? Stats.Items() : this.Names(left, right), wide := 0
+        more := this.Going(), room := wide := 0
+        for item in more
+            room := this.Place(item, room)
+        items := this.peek ? Stats.Items() : this.Names(left, right -= room, more.Length)
         for item in items
             wide := this.Place(item, wide)
         while items.Length > 1 && wide > 2 * Min(this.wide // 2 - left, right - this.wide // 2)
             wide -= items.RemoveAt(1).w
-        x := (this.wide - wide) // 2
+        x := (this.wide - (wide || room)) // 2, items.Push(more*)
         for item in items
             item.x := x, x += item.w, row.Push(item)
-        SetTimer(this.look, this.peek ? -1000 : 0)
+        SetTimer(this.look, this.peek ? -1000 : Study.Share() ? -5000 : 0)
     }
 
     static Toggle(*) => (this.fixed := !this.fixed, this.hush := !this.fixed, this.Refresh())
 
-    static Names(left, right) {
-        half := this.wide // 2, room := 2 * Min(half // 2, half - left, right - half), pad := Px(16), name := this.title, song := Media.name, by := Media.artist = "" ? "" : "  " Media.artist
+    static Names(left, right, busy) {
+        half := this.wide // 2, room := 2 * Min(half // 2, half - left, right - half), pad := Px(16), name := busy ? "" : this.title, song := Media.name, by := Media.artist = "" ? "" : "  " Media.artist
         if StrLen(song) > 3 && InStr(name, song)
             name := ""
         if song != "" {
@@ -229,22 +230,27 @@ class Bar {
         return used
     }
 
-    static Status() {
-        DllCall("GetSystemPowerStatus", "ptr", power := Buffer(12, 0)), charge := NumGet(power, 2, "uchar")
+    static Clock() {
         text := StrLower(FormatTime(, "ddd d  HH:mm")), mouse := this.canvas.mouse
         over := mouse != -1 && (mouse << 48 >> 48) >= this.wide - Px(3) - this.canvas.Width(text) - Px(16)
         this.hush := this.hush && over, this.peek := this.fixed || over && !this.hush
-        row := [Cell(text, Nord.bright, ObjBindMethod(this, "Toggle"))]
-        if time := Study.Item()
-            row.Push(time)
-        if NumGet(power, 0, "uchar") != 1 && charge <= 20
-            row.Push(Cell("battery " charge, Nord.red, (*) => Run("ms-settings:powersleep")))
+        return Cell(text, Nord.bright, ObjBindMethod(this, "Toggle"))
+    }
+
+    static Going() {
+        DllCall("GetSystemPowerStatus", "ptr", power := Buffer(12, 0)), charge := NumGet(power, 2, "uchar"), row := []
         if Buds.linked || Buds.lid || Buds.trying
             row.Push(Buds.Item())
-        if Vpn.state
-            row.Push(Vpn.Item())
+        if NumGet(power, 0, "uchar") != 1 && charge <= 20
+            row.Push(Cell("battery " charge, Nord.red, (*) => Run("ms-settings:powersleep")))
         if !this.net
             row.Push(Cell("offline", Nord.red, (*) => Run("ms-settings:network-wifi")))
+        if Vpn.state && !Vpn.Fine()
+            row.Push(Vpn.Item())
+        if Study.Share()
+            row.Push(Study.Item())
+        if Level.until
+            row.Push(Level.Item())
         return row
     }
 }

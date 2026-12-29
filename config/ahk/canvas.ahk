@@ -78,10 +78,10 @@ class Canvas {
     Put(index, item, over := false) {
         back := index = this.hover && !this.passive && item.back = "" ? Nord.line : item.back
         if back != ""
-            this.Fill(item.x, item.y, item.w, item.h, back)
+            this.Fill(item.x, item.y, item.w, item.h, over ? Nord.bg : back)
         if item.HasOwnProp("parts")
             return this.Parts(item, over)
-        this.Use(item.roman ? this.roman : this.font), DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(item.ink))
+        this.Use(item.roman ? this.roman : this.font), DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(!over ? item.ink : item.back = "" ? this.Over(item.ink) : item.back))
         DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", 0x8924 | item.align)
         this.Use(this.font)
     }
@@ -89,11 +89,13 @@ class Canvas {
     Parts(item, over) {
         x := item.x + (item.w - this.Width(item.text)) / 2
         for part in item.parts {
-            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(over ? Nord.bg : part[2]))
+            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(over ? this.Over(part[2]) : part[2]))
             DllCall("DrawText", "ptr", this.page, "str", part[1], "int", -1, "ptr", this.Area(Round(x), item.y, item.w, item.h), "uint", 0x824)
             x += this.Width(part[1])
         }
     }
+
+    Over(ink) => ink = Nord.dim || ink = Nord.faint ? Nord.edge : Nord.bg
 
     Show(x, y, w, h) {
         screen := DllCall("GetDC", "ptr", this.hwnd, "ptr"), this.Copy(screen, x, y, w, h), DllCall("ReleaseDC", "ptr", this.hwnd, "ptr", screen)
