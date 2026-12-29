@@ -252,8 +252,8 @@ function Invoke-Strips($names) {
     $regs = 'windows.reg', 'performance.reg' | ForEach-Object { Join-Path $config "windows\$_" }
     Invoke-Steps 'registry and services' ([ordered]@{
         'backup'   = { Backup-Registry $regs }
-        'registry' = { foreach ($reg in $regs) { Run "$env:SystemRoot\System32\reg.exe" @('import', $reg) -log 'reg' }; 'done' }
         'strip'    = { Invoke-Strip }
+        'registry' = { foreach ($reg in $regs) { Run "$env:SystemRoot\System32\reg.exe" @('import', $reg) -log 'reg' }; 'done' }
     }) $names
 }
 

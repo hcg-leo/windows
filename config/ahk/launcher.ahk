@@ -30,11 +30,11 @@ class Launcher {
         static folder := ComObject("Shell.Application").NameSpace("shell:AppsFolder")
         if !this.pages.Length
             this.pages := Pages()
-        list := folder.Items
+        list := folder.Items, nets := Vpns()
         this.loaded := A_TickCount
-        if list.Count = this.count
+        if list.Count + nets.Length = this.count
             return
-        this.count := list.Count, seen := Map(), apps := []
+        this.count := list.Count + nets.Length, seen := Map(), apps := []
         for item in list {
             name := StrLower(item.Name)
             uses := RegRead(this.uses, name, 0)
@@ -46,6 +46,10 @@ class Launcher {
             apps.Push({name: "airpods", act: (*) => PostMessage(0x8002,,,, Interface()), uses: RegRead(this.uses, "airpods", 0)})
             apps.Push({name: "airpods settings", run: '"' pods '"', uses: RegRead(this.uses, "airpods settings", 0)})
         }
+        if nets.Length
+            nets.Push("off")
+        for index, name in nets
+            apps.Push({name: "vpn " name, act: this.Dial.Bind(this, name = "off" ? 0 : index), uses: RegRead(this.uses, "vpn " name, name = "off" ? -1 : 0)})
         for index, name in this.pins
             for app in apps
                 if app.name = name
@@ -54,6 +58,8 @@ class Launcher {
         if WinActive("ahk_id " this.canvas.hwnd)
             this.Fill()
     }
+
+    static Dial(index, *) => PostMessage(0x8004, index,,, Interface())
 
     static Toggle() => WinActive("ahk_id " this.canvas.hwnd) ? this.Cancel() : this.Open()
 

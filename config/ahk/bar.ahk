@@ -14,7 +14,7 @@ class Bar {
         OnMessage(0x218, (kind, data, *) => (Level.Power(kind, data), kind != 0x8013 && this.Turn()))
         OnMessage(DllCall("RegisterWindowMessage", "str", "SHELLHOOK"), ObjBindMethod(this, "Shell")), DllCall("RegisterShellHookWindow", "ptr", A_ScriptHwnd)
         DllCall("SetWinEventHook", "uint", 0x8017, "uint", 0x8018, "ptr", 0, "ptr", CallbackCreate((*) => this.Changed(), "F", 7), "uint", 0, "uint", 0, "uint", 2, "ptr")
-        Event.Key(this.path, () => (this.Refresh(), this.Changed())), Event.Network(ObjBindMethod(this, "Refresh"))
+        Event.Key(this.path, () => (this.Refresh(), this.Changed())), Event.Network(() => (this.Refresh(), Vpn.Look()))
         OnExit(ObjBindMethod(this, "Leave")), this.Turn(), this.Refresh(true), this.Name()
     }
 
@@ -224,6 +224,8 @@ class Bar {
             row.Push(Cell("battery " charge, Nord.red, (*) => Run("ms-settings:powersleep")))
         if Buds.linked || Buds.lid || Buds.trying
             row.Push(Buds.Item())
+        if Vpn.state
+            row.Push(Vpn.Item())
         if !DllCall("wininet\InternetGetConnectedState", "uint*", 0, "uint", 0)
             row.Push(Cell("offline", Nord.red, (*) => Run("ms-settings:network-wifi")))
         return row

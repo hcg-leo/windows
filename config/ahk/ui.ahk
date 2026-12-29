@@ -8,7 +8,7 @@ Thread "Interrupt", 0
 ProcessSetPriority "High"
 DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 
-Bar.Start(), Study.Start(), Level.Start(), Buds.Start(), Media.Start()
+Bar.Start(), Study.Start(), Level.Start(), Buds.Start(), Media.Start(), Vpn.Start()
 DetectHiddenWindows true
 for hwnd in WinGetList()
     if DllCall("IsWindowVisible", "ptr", hwnd)
@@ -135,3 +135,4 @@ Square(hwnd) => DllCall("dwmapi\DwmSetWindowAttribute", "ptr", hwnd, "int", 33, 
 #Include media.ahk
 #Include study.ahk
 #Include level.ahk
+#Include vpn.ahk

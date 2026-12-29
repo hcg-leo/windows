@@ -36,6 +36,8 @@ my setup for windows - thats it.
 │   ├── displays.ps1
 │   ├── apps.ps1
 │   ├── config.ps1
+│   ├── vpn.ps1
+│   ├── vpn.cs
 │   ├── late.cmd
 │   ├── addons.py
 │   └── bitwarden.py

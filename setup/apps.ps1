@@ -96,8 +96,8 @@ function Remove-Compilers {
         ForEach-Object { Run "$env:SystemRoot\System32\msiexec.exe" @('/x', $_.PSChildName, '/qn', '/norestart') -ok 0, 1605, 3010 -log 'buildtools' }
     $left = @(
         $vs, "${env:ProgramFiles(x86)}\Windows Kits", $build
-        "$env:LOCALAPPDATA\Microsoft\VisualStudio", "$env:ProgramData\Microsoft\VisualStudio", "$env:ProgramData\Microsoft DevDiv"
-        "$env:APPDATA\Visual Studio Setup", "$env:APPDATA\NuGet", "$env:APPDATA\.dart-tool"
+        "$env:LOCALAPPDATA\pip", "$env:LOCALAPPDATA\Microsoft\VisualStudio", "$env:ProgramData\Microsoft\VisualStudio", "$env:ProgramData\Microsoft DevDiv"
+        "$env:APPDATA\Visual Studio Setup", "$env:APPDATA\NuGet", "$env:APPDATA\.dart-tool", "$env:APPDATA\.flutter", "$env:APPDATA\.flutter_tool_state"
         "$env:TEMP\dd_*", "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\AC\INetCache\*"
     )
     Remove-Item $left -Recurse -Force -ErrorAction SilentlyContinue
@@ -313,9 +313,7 @@ function Complete-App($name) {
         Copy-Item "$dark\7zFM.exe", "$dark\7zG.exe", (Join-Path $config 'patches\7zDark.ini') $to -Force
         Remove-Item "$to\Lang", "$to\7-zip.chm", "$to\History.txt", "$to\readme.txt", "$to\descript.ion" -Recurse -Force -ErrorAction SilentlyContinue
     } elseif ($name -eq 'python') {
-        Run (Get-Python) @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', 'pillow') -log $name
-    } elseif ($name -eq 'protonvpn') {
-        Get-ChildItem (Join-Path $env:ProgramFiles 'Proton\VPN\v*') -Directory | Sort-Object { [version]$_.Name.Substring(1) } | Select-Object -SkipLast 1 | ForEach-Object { takeown /f "$($_.FullName)\ServiceData" /r /a /d y | Out-Null; icacls "$($_.FullName)\ServiceData" /reset /t /c /q | Out-Null; Remove-Item -LiteralPath $_.FullName -Recurse -Force }
+        Run (Get-Python) @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '--no-cache-dir', 'pillow') -log $name
     } elseif ($name -eq 'autohotkey') {
         Start-Script 'wm'
     } elseif ($name -eq 'onenote') {

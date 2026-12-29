@@ -182,9 +182,7 @@ function Set-Startup {
     $who = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
     $ahk = Join-Path $programs 'AutoHotkey'
     Set-Task 'wm' (Join-Path $ahk 'AutoHotkey64.exe') 'wm.ahk' $ahk $when $who
-    foreach ($name in 'ui', 'revert', 'altsnap', 'wpods') { Unregister-ScheduledTask $name '\windows-setup\' -Confirm:$false -ErrorAction SilentlyContinue }
     Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'WPods' -ErrorAction SilentlyContinue
-    Remove-Item (Join-Path $ahk 'revert.ahk') -ErrorAction SilentlyContinue
     Start-Script 'wm'
     'keys only, win esc for the bar'
 }
@@ -293,7 +291,7 @@ function Set-Obsidian {
 
 function Invoke-Config($names) {
     Write-Title 'config'
-    $special = [ordered]@{ 'librewolf' = { try { Set-LibreWolf } finally { Start-Script 'wm' } }; 'minecraft' = { Set-Minecraft }; 'obsidian' = { Set-Obsidian }; 'startup' = { Set-Startup } }
+    $special = [ordered]@{ 'librewolf' = { try { Set-LibreWolf } finally { Start-Script 'wm' } }; 'minecraft' = { Set-Minecraft }; 'obsidian' = { Set-Obsidian }; 'vpn' = { Set-Vpn }; 'startup' = { Set-Startup } }
     $files = @($names | Where-Object { $_ -and -not $special.Contains($_) })
     foreach ($item in $(if ($files -or -not $names) { Select-Named (Read-Json (Join-Path $config 'files.json')) $files 'config' })) {
         Step $item.name $(if ($Plan) { "$(Copy-Config $item), $($item.to)" }) { Copy-Config $item }

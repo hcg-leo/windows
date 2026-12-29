@@ -1,5 +1,14 @@
 Spares() => ["librewolf", "obsidian"]
 
+Vault() => EnvGet("ProgramFiles") "\vpn"
+
+Vpns() {
+    names := []
+    Loop Files Vault() "\tls\*.conf"
+        names.Push(SubStr(A_LoopFileName, 1, -5))
+    return names
+}
+
 Manager(fresh := false) {
     static manager := 0
     if fresh || !manager

@@ -62,8 +62,9 @@ function New-Folder($path) {
     $path
 }
 
-function New-Shortcut($path, $target, $arguments, $folder) {
+function New-Shortcut($path, $target, [string]$arguments, [string]$folder) {
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($path)
+    if ($link.TargetPath -eq $target -and $link.Arguments -eq $arguments -and $link.WorkingDirectory -eq $folder) { return }
     $link.TargetPath = $target
     if ($arguments) { $link.Arguments = $arguments }
     if ($folder) { $link.WorkingDirectory = $folder }
@@ -100,7 +101,7 @@ function Wait-Network {
     }
 }
 
-foreach ($part in 'strip', 'apps', 'config', 'displays', 'windows') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'strip', 'apps', 'config', 'vpn', 'displays', 'windows') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 $commands = [ordered]@{
     'all'        = 'everything'
