@@ -1,7 +1,7 @@
 
 $services = [ordered]@{
     'wuauserv' = 4; 'UsoSvc' = 4; 'WaaSMedicSvc' = 4; 'DoSvc' = 4
-    'SCardSvr' = 4; 'ScDeviceEnum' = 4; 'SCPolicySvc' = 4; 'UmRdpService' = 4; 'TabletInputService' = 4; 'TapiSrv' = 4
+    'SCardSvr' = 4; 'ScDeviceEnum' = 4; 'SCPolicySvc' = 4; 'UmRdpService' = 4; 'TapiSrv' = 4
     'IntelConnectService' = 4; 'Intel Connectivity Network Service' = 4; 'Intel Analytics Service' = 4; 'IDBWM' = 4
     'dptftcs' = 4; 'WMIRegistrationService' = 4; 'InventorySvc' = 4; 'whesvc' = 4
     'lfsvc' = 4; 'MapsBroker' = 4; 'DusmSvc' = 4; 'OneSyncSvc' = 4; 'LanmanServer' = 4; 'LanmanWorkstation' = 4
@@ -13,7 +13,7 @@ $services = [ordered]@{
     'CDPSvc' = 4; 'CDPUserSvc' = 4; 'WpnService' = 4; 'WpnUserService' = 4; 'PenService' = 4; 'cbdhsvc' = 4
     'SensrSvc' = 4; 'SensorDataService' = 4; 'ElanTouchXiSvc' = 4
     'DolbyDAXAPI' = 4; 'IntelAudioService' = 4; 'RtkAudioUniversalService' = 4; 'cplspcon' = 4; 'Intel(R) Platform License Manager Service' = 4
-    'jhi_service' = 3; 'StiSvc' = 3; 'ClickToRunSvc' = 3; 'AppXSvc' = 3; 'SensorService' = 3
+    'jhi_service' = 3; 'StiSvc' = 3; 'AppXSvc' = 3; 'SensorService' = 3
     'mrxsmb20' = 4; 'mrxsmb' = 4; 'bowser' = 4; 'Dfsc' = 4; 'NetBIOS' = 4; 'NetBT' = 4; 'lltdio' = 4; 'rspndr' = 4; 'MsLldp' = 4
     'NdisCap' = 4; 'tcpipreg' = 4; 'Ndu' = 4; 'BthPan' = 4; 'CldFlt' = 4; 'storqosflt' = 4; 'wcifs' = 4; 'UnionFS' = 4; 'luafv' = 4
     'FileCrypt' = 4; 'UCPD' = 4; 'rdbss' = 4; 'CimFS' = 4; 'Beep' = 4; 'cdrom' = 3
@@ -28,7 +28,6 @@ $shared = 'CryptSvc', 'StorSvc', 'Audiosrv'
 $devices = @(
     'ROOT\KDNIC\*'
     'ROOT\RDPBUS\*'
-    'PCI\VEN_8086&DEV_51FC&*'
     'PCI\VEN_8086&DEV_A74F&*'
     '{DD8E82AE-334B-49A2-AEAE-AEB0FD5C40DD}\DETECTIONVERIFICATION\*'
 )

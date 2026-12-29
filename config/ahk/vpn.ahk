@@ -1,5 +1,5 @@
 class Vpn {
-    static name := "", kind := "", state := 0, since := 0, missed := 0, held := false, echo := false, tick := ObjBindMethod(this, "Watch")
+    static name := "", kind := "", state := 0, since := 0, missed := 0, held := false, echo := false, tick := ObjBindMethod(this, "Watch"), loose := ObjBindMethod(this, "Free")
 
     static Start() {
         OnMessage(0x8004, (index, *) => (this.Pick(index && index <= Vpns().Length ? Vpns()[index] : ""), 0))
@@ -8,15 +8,20 @@ class Vpn {
                 if this.Service(kind "-" name) = 4
                     this.name := name, this.kind := kind, this.held := true, this.Turn(3)
         if !this.state
-            this.Service("hold", 1)
+            this.Free()
     }
+
+    static Free() => SetTimer(this.loose, this.state || !this.Stop() && this.Service("hold", 1) = 1 ? 0 : 100)
 
     static Item() => Cell("vpn " (this.state = 4 ? "failed" : this.name), this.state = 3 && this.missed < 3 ? Nord.frost : this.state = 4 || this.held ? Nord.red : Nord.soft, (*) => this.Pick(""))
 
     static Pick(name) {
+        Critical()
+        if name = "" && this.held
+            Level.Say("vpn", "off")
+        this.name := name, this.kind := "", this.held := this.held && name != "", this.Stop(), this.Turn(name != "")
         if name = ""
-            this.held := false, this.Service("hold", 1)
-        this.name := name, this.kind := "", this.Stop(), this.Turn(name != "")
+            this.Free()
     }
 
     static Turn(state) {
@@ -33,6 +38,7 @@ class Vpn {
     static Look() => this.state = 3 && SetTimer(this.tick, 200)
 
     static Watch() {
+        Critical()
         gone := A_TickCount - this.since
         if this.state = 4
             return this.Pick("")
@@ -46,15 +52,15 @@ class Vpn {
         if this.state = 2
             return good ? this.Join() : gone > (this.kind = "udp" ? 4000 : 12000) && this.Retry()
         this.missed := good ? 0 : this.missed + 1, SetTimer(this.tick, good ? 5000 : 1000)
-        if good
-            this.echo := false
+        if this.missed = 3
+            Level.Say("vpn", this.name " lost")
         if this.missed > 5
             this.kind := "", this.Retry()
         else
             Bar.Refresh()
     }
 
-    static Join() => (this.held := true, this.Service("hold", 0), this.Turn(3))
+    static Join() => (this.held := true, this.Service("hold", 0), this.Turn(3), Level.Say("vpn", this.name " on"))
 
     static Stop() {
         busy := false
@@ -79,12 +85,20 @@ class Vpn {
     }
 
     static Ping() {
-        static kept := DllCall("LoadLibrary", "str", "iphlpapi", "ptr"), port := DllCall("iphlpapi\IcmpCreateFile", "ptr"), done := DllCall("CreateEvent", "ptr", 0, "int", true, "int", false, "ptr", 0, "ptr"), reply := Buffer(256, 0)
-        if this.echo && DllCall("WaitForSingleObject", "ptr", done, "uint", 0)
+        static kept := DllCall("LoadLibrary", "str", "ws2_32", "ptr"), on := DllCall("ws2_32\WSAStartup", "ushort", 0x202, "ptr", Buffer(408)), line := -1, sent := 0
+        if this.echo && DllCall("ws2_32\recv", "ptr", line, "ptr", Buffer(1500), "int", 1500, "int", 0) > 0
+            return !(this.echo := false)
+        if this.echo && A_TickCount - sent < 500
             return false
-        good := this.echo && DllCall("iphlpapi\IcmpParseReplies", "ptr", reply, "uint", 256) && !NumGet(reply, 4, "uint")
-        DllCall("ResetEvent", "ptr", done)
-        this.echo := DllCall("iphlpapi\IcmpSendEcho2Ex", "ptr", port, "ptr", done, "ptr", 0, "ptr", 0, "uint", 0x0200020A, "uint", 0x0100020A, "ptr", reply, "ushort", 8, "ptr", 0, "ptr", reply, "uint", 256, "uint", 1500) || A_LastError = 997
-        return good
+        if !this.echo {
+            DllCall("ws2_32\closesocket", "ptr", line), line := DllCall("ws2_32\socket", "int", 2, "int", 2, "int", 17, "ptr")
+            DllCall("ws2_32\ioctlsocket", "ptr", line, "int", 0x8004667E, "uint*", 1)
+            NumPut("ushort", 2, "ushort", 0, "uint", 0x0200020A, from := Buffer(16, 0))
+            if DllCall("ws2_32\bind", "ptr", line, "ptr", from, "int", 16)
+                return false
+        }
+        NumPut("ushort", 2, "ushort", 0x3500, "uint", 0x0100020A, to := Buffer(16, 0)), NumPut("int64", 0x0000010000013412, "int64", 0x0002000000000000, "uchar", 1, ask := Buffer(17))
+        this.echo := DllCall("ws2_32\sendto", "ptr", line, "ptr", ask, "int", 17, "int", 0, "ptr", to, "int", 16) = 17, sent := A_TickCount
+        return false
     }
 }

@@ -48,6 +48,10 @@ Shell(event, hwnd, *) {
             SetTimer(Welcome.Bind(hwnd), -wait)
     if event = 1 || event = 2
         Spare.Wake()
+    if event = 0x8006 && A_TickCount < Launcher.fresh - 9000 {
+        was := DetectHiddenWindows(true), Launcher.fresh := 0
+        Focus(hwnd), DetectHiddenWindows(was)
+    }
 }
 
 Welcome(hwnd) {
@@ -86,7 +90,7 @@ Terminal() {
     open := Map(), tries := 0
     for hwnd in WinGetList("ahk_class CASCADIA_HOSTING_WINDOW_CLASS")
         open[hwnd] := true
-    Run("wt.exe", A_Desktop)
+    Run('wt.exe -d "' A_Desktop '"')
     SetTimer(Raise, 30)
 
     Raise() {

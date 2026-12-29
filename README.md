@@ -2,7 +2,7 @@
 
 my setup for windows - thats it.
 
-![screenshot](config/images/screenshot.png)
+![screenshot](config/images/screenshot.webp)
 
 ```
 .
@@ -38,6 +38,7 @@ my setup for windows - thats it.
 │   ├── config.ps1
 │   ├── vpn.ps1
 │   ├── vpn.cs
+│   ├── osd.cs
 │   ├── late.cmd
 │   ├── addons.py
 │   └── bitwarden.py

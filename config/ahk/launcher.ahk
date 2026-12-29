@@ -12,7 +12,7 @@ class Launcher {
         SendMessage(0x30, this.canvas.font, 1, this.box), SendMessage(0xD3, 3, 0, this.box)
         this.box.Move(Px(14), (this.top - this.canvas.tall) // 2, this.width - Px(28), this.canvas.tall)
         this.box.OnEvent("Change", (*) => (this.picked := 1, this.armed := this.said := "", this.Fill()))
-        dpi := Density(), scaled := () => Density() = dpi || Reload()
+        dpi := Density(), scaled := () => (left := Busy()) ? SetTimer(scaled, -left) : Density() = dpi || Reload()
         OnMessage(0x7E, (*) => SetTimer(scaled, -1000))
         OnMessage(0x06, (wide, long, number, hwnd) => hwnd = this.canvas.hwnd && !(wide & 0xffff) && SetTimer(ObjBindMethod(this, "Left"), -30))
         HotIf((*) => WinActive("ahk_id " this.canvas.hwnd))

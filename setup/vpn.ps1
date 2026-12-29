@@ -51,7 +51,10 @@ function Set-Vpn {
         Set-Tunnel $to 'tls' $short ($text -replace '(?m)^(Endpoint\s*=.*:)\d+', '${1}443')
         if ($short -eq $name) { Set-Tunnel $to 'udp' $short $text }
     })
-    if ($files) { $kept += Add-Service 'vpn-hold' "`"$to\vpn.exe`" hold" }
+    if ($files) {
+        $kept += Add-Service 'vpn-hold' "`"$to\vpn.exe`" hold"
+        Lock-Folder $to
+    }
     foreach ($old in Get-Service 'vpn-*' | Where-Object { $kept -notcontains $_.Name }) {
         Stop-Service $old -Force
         sc.exe delete $old.Name | Out-Null

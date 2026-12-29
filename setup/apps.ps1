@@ -292,10 +292,12 @@ function Set-Opener($id, $exe, $types) {
 function Complete-App($name) {
     if ($name -eq 'mpv') {
         $mpv = Join-Path $programs 'mpv\mpv.exe'
-        Run $mpv @('--register') -log 'mpv'
-        New-Shortcut (Join-Path $menu 'mpv.lnk') $mpv '--player-operation-mode=pseudo-gui'
         $view = 'HKCU:\Software\Classes\mpv.image\shell\open\command'
-        if (-not (Test-Path $view)) { [void](New-Item $view -Force) }
+        if (-not (Test-Path $view)) {
+            Run $mpv @('--register') -log 'mpv'
+            [void](New-Item $view -Force)
+        }
+        New-Shortcut (Join-Path $menu 'mpv.lnk') $mpv '--player-operation-mode=pseudo-gui'
         Set-ItemProperty $view '(default)' "`"$mpv`" --profile=image `"%1`""
         Set-Opener 'mpv.image' 'mpv.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff'
         Set-Opener 'io.mpv.file' 'mpv.exe' 'mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v', 'wmv', 'mpg', 'mpeg', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'wma'
@@ -307,6 +309,11 @@ function Complete-App($name) {
         $ids = (Get-ChildItem 'HKCU:\Software\Classes' | Where-Object PSChildName -match '^Chromium(HTM|PDF)').PSChildName
         Set-Opener ($ids -like '*HTM*')[0] 'chrome.exe' 'html', 'htm', 'xhtml', 'svg'
         Set-Opener ($ids -like '*PDF*')[0] 'chrome.exe' 'pdf'
+    } elseif ($name -eq 'obsidian') {
+        $exe = Join-Path $programs 'Obsidian\Obsidian.exe'
+        foreach ($link in "$menu\Obsidian.lnk", "$env:APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Obsidian.lnk") {
+            if (Test-Path $link) { New-Shortcut $link $exe 'obsidian://open?vault=obsidian' (Split-Path $exe) }
+        }
     } elseif ($name -eq '7zip') {
         $to = Join-Path $env:ProgramFiles '7-Zip'
         $dark = Expand-Zip (Get-Asset (Get-Release 'ozone10/7zip-Dark7zip' '-x64\.zip$').Asset)
@@ -317,6 +324,7 @@ function Complete-App($name) {
     } elseif ($name -eq 'autohotkey') {
         Start-Script 'wm'
     } elseif ($name -eq 'onenote') {
+        Set-Service ClickToRunSvc -StartupType Automatic
         [void](Invoke-Strip)
     } elseif ($name -eq 'wpods') {
         $css = Join-Path $env:ProgramFiles 'WPods\web\app.css'

@@ -1,21 +1,21 @@
 class Bar {
-    static dpi := Density(), height := Px(28), gap := 4, strips := [], used := Map(), wants := Map(), idle := Map(), under := false, title := ""
+    static dpi := Density(), height := Px(28), gap := 4, strips := [], used := Map(), wants := Map(), idle := Map(), under := false, title := "", peek := false, fixed := false, hush := false, power := 0, net := 1
     static numerals := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"], path := "Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops"
-    static later := ObjBindMethod(this, "Refresh", true), step := ObjBindMethod(this, "Line"), sweep := ObjBindMethod(this, "Reap"), named := ObjBindMethod(this, "Name")
+    static later := ObjBindMethod(this, "Refresh", true), sweep := ObjBindMethod(this, "Reap"), named := ObjBindMethod(this, "Name"), look := ObjBindMethod(this, "Refresh")
 
     static wide => A_ScreenWidth - 2 * this.gap
 
     static Start() {
         this.canvas := Canvas(this.wide, this.height, "+E0x08000000"), this.canvas.moved := () => this.Refresh(), this.Dock()
-        dock := () => Density() = this.dpi ? this.Dock() : Reload(), wait := (*) => SetTimer(dock, -1000)
+        dock := () => (left := Busy()) ? SetTimer(dock, -left) : Density() = this.dpi ? this.Dock() : Reload(), wait := (*) => SetTimer(dock, -1000)
         OnMessage(DllCall("RegisterWindowMessage", "str", "TaskbarCreated"), wait), OnMessage(0x7E, wait), OnMessage(0x2E0, wait)
         OnMessage(0x1E, (*) => this.Turn())
         OnMessage(0x8001, ObjBindMethod(this, "Notice"))
-        OnMessage(0x218, (kind, data, *) => (Level.Power(kind, data), kind != 0x8013 && this.Turn()))
+        OnMessage(0x218, (kind, data, *) => (Level.Power(kind, data), kind = 0xA && this.Plug(), kind != 0x8013 && this.Turn()))
         OnMessage(DllCall("RegisterWindowMessage", "str", "SHELLHOOK"), ObjBindMethod(this, "Shell")), DllCall("RegisterShellHookWindow", "ptr", A_ScriptHwnd)
         DllCall("SetWinEventHook", "uint", 0x8017, "uint", 0x8018, "ptr", 0, "ptr", CallbackCreate((*) => this.Changed(), "F", 7), "uint", 0, "uint", 0, "uint", 2, "ptr")
-        Event.Key(this.path, () => (this.Refresh(), this.Changed())), Event.Network(() => (this.Refresh(), Vpn.Look()))
-        OnExit(ObjBindMethod(this, "Leave")), this.Turn(), this.Refresh(true), this.Name()
+        Event.Key(this.path, () => (this.Refresh(), this.Changed())), Event.Network(() => (this.Wire(), this.Refresh(), Vpn.Look()))
+        OnExit(ObjBindMethod(this, "Leave")), this.power := Stats.Charge(), this.net := Online(), this.Turn(), this.Refresh(true), this.Name()
     }
 
     static Tell(message, hwnd := this.canvas.hwnd, state := 0, edge := 1, area := [0, 0, A_ScreenWidth, this.height + 2 * this.gap]) {
@@ -61,6 +61,8 @@ class Bar {
     static Notice(wide, long, number, hwnd) {
         if wide != 2 || hwnd != this.canvas.hwnd
             return
+        if !long && (Covered() || Borrowed())
+            return SetTimer(this.named, -1000)
         this.under := long, WinSetAlwaysOnTop(!long, hwnd)
         long ? WinMoveBottom(hwnd) : this.Refresh(true)
     }
@@ -71,6 +73,8 @@ class Bar {
     }
 
     static Name() {
+        if this.under && !Covered()
+            this.Notice(2, 0, 0, this.canvas.hwnd)
         try {
             hwnd := DllCall("GetForegroundWindow", "ptr")
             if !(blank := !hwnd || WinGetClass(hwnd) ~= "^(Progman|WorkerW)$") && !Shown(hwnd, 2)
@@ -107,6 +111,18 @@ class Bar {
 
     static Seen(hwnd) => this.wants.Has(hwnd) && (this.wants.Delete(hwnd), this.Changed())
 
+    static Plug() {
+        was := this.power, this.power := Stats.Charge(&text)
+        if this.power && was != this.power
+            Level.Say("battery", text)
+    }
+
+    static Wire() {
+        was := this.net, this.net := Online()
+        if was != this.net
+            Level.Say("wifi", this.net ? "on" : "off")
+    }
+
     static Reap() {
         DetectHiddenWindows true
         shell := WinGetPID("ahk_id " Tray()), found := Map(), idle := Map()
@@ -124,8 +140,8 @@ class Bar {
     static Changed() => SetTimer(this.later, -50)
 
     static Turn() {
-        static id := 0, ring := CallbackCreate((*) => this.Turn(),, 4)
-        id := DllCall("SetTimer", "ptr", 0, "ptr", id, "uint", 60001 - A_Sec * 1000 - A_MSec, "ptr", ring, "ptr"), Buds.Check(), this.Refresh()
+        static id := 0, ring := CallbackCreate((*) => (Stats.Take(), this.Turn()),, 4)
+        id := DllCall("SetTimer", "ptr", 0, "ptr", id, "uint", 60001 - A_Sec * 1000 - A_MSec, "ptr", ring, "ptr"), Buds.Check(), this.Wire(), this.Refresh()
     }
 
     static Refresh(scan := false, *) {
@@ -133,21 +149,31 @@ class Bar {
             return
         if scan
             this.used := this.Scan()
-        row := [], x := 0, start := this.wide - Px(3)
-        for item in this.Status()
+        row := [], x := 0, start := this.wide - Px(3), alone := Level.Alone(), status := this.Status()
+        for item in alone ? [] : status
             start := this.Place(item, start - this.canvas.Width(item.text) - Px(16)) - item.w, row.Push(item)
-        for item in this.Desktops()
+        for item in alone ? [] : this.Desktops()
             x := this.Place(item, x), row.Push(item)
-        this.Middle(row, x, start), this.Edge(row), this.canvas.Set(row), this.Line()
+        this.Middle(row, x, start), this.canvas.level := Level.Share(), this.canvas.Set(row)
     }
 
-    static Line() {
-        left := Study.Left(), this.canvas.Line(Round(left * this.wide)), SetTimer(this.step, left ? 1000 : 0)
-    }
-
-    static Place(item, x) => (item.x := x, item.w := this.canvas.Width(item.text, item.roman ? this.canvas.roman : this.canvas.font) + Px(16), item.h := this.height, x + item.w)
+    static Place(item, x) => (item.x := x, item.w := Max(item.w, this.canvas.Width(item.text, item.roman ? this.canvas.roman : this.canvas.font) + Px(16)), item.h := this.height, x + item.w)
 
     static Middle(row, left, right) {
+        items := Level.until ? [Level.Item()] : this.peek ? Stats.Items() : this.Names(left, right), wide := 0
+        for item in items
+            wide := this.Place(item, wide)
+        while items.Length > 1 && wide > 2 * Min(this.wide // 2 - left, right - this.wide // 2)
+            wide -= items.RemoveAt(1).w
+        x := (this.wide - wide) // 2
+        for item in items
+            item.x := x, x += item.w, row.Push(item)
+        SetTimer(this.look, this.peek ? -1000 : 0)
+    }
+
+    static Toggle(*) => (this.fixed := !this.fixed, this.hush := !this.fixed, this.Refresh())
+
+    static Names(left, right) {
         half := this.wide // 2, room := 2 * Min(half // 2, half - left, right - half), pad := Px(16), name := this.title, song := Media.name, by := Media.artist = "" ? "" : "  " Media.artist
         if StrLen(song) > 3 && InStr(name, song)
             name := ""
@@ -163,11 +189,7 @@ class Bar {
             items.Push(item := Cell(song by, ink := Media.on ? Nord.frost : Nord.faint, (middle, *) => middle || Media.Press(false)))
             item.other := () => Media.Press(true), item.parts := [[song, ink], [by, Media.on ? Nord.soft : Nord.faint]]
         }
-        wide := 0
-        for item in items
-            wide := this.Place(item, wide)
-        for item in items
-            item.x += half - wide // 2, row.Push(item)
+        return items
     }
 
     static Cut(text, room) {
@@ -178,13 +200,8 @@ class Bar {
         return text "..."
     }
 
-    static Edge(row) {
-        if Level.until && IsNumber(value := Level.Value()) && tall := Round(this.height * value / 100)
-            row.Push(item := Cell("", 0,, Nord.frost)), item.x := this.wide - Px(3), item.y := this.height - tall, item.w := Px(3), item.h := tall
-    }
-
     static Desktops() {
-        row := [], ids := RegRead("HKCU\" this.path, "VirtualDesktopIDs", ""), now := Current()
+        row := [], ids := Order(), now := Current()
         Loop Max(5, Min(StrLen(ids) // 32, 10)) {
             id := SubStr(ids, A_Index * 32 - 31, 32), here := A_Index = now, state := this.used.Get(id, 0)
             if A_Index < 6 || here || state
@@ -215,9 +232,9 @@ class Bar {
     static Status() {
         DllCall("GetSystemPowerStatus", "ptr", power := Buffer(12, 0)), charge := NumGet(power, 2, "uchar")
         text := StrLower(FormatTime(, "ddd d  HH:mm")), mouse := this.canvas.mouse
-        if charge < 101 && mouse != -1 && (mouse << 48 >> 48) >= this.wide - Px(3) - this.canvas.Width(text) - Px(16)
-            text := Format("{:" StrLen(text) "}", charge "%")
-        row := [Level.until ? Level.Item() : Cell(text, Nord.bright, (*) => Run("ms-settings:powersleep"))]
+        over := mouse != -1 && (mouse << 48 >> 48) >= this.wide - Px(3) - this.canvas.Width(text) - Px(16)
+        this.hush := this.hush && over, this.peek := this.fixed || over && !this.hush
+        row := [Cell(text, Nord.bright, ObjBindMethod(this, "Toggle"))]
         if time := Study.Item()
             row.Push(time)
         if NumGet(power, 0, "uchar") != 1 && charge <= 20
@@ -226,7 +243,7 @@ class Bar {
             row.Push(Buds.Item())
         if Vpn.state
             row.Push(Vpn.Item())
-        if !DllCall("wininet\InternetGetConnectedState", "uint*", 0, "uint", 0)
+        if !this.net
             row.Push(Cell("offline", Nord.red, (*) => Run("ms-settings:network-wifi")))
         return row
     }

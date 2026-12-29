@@ -161,7 +161,7 @@ try {
         'all' {
             Invoke-Drivers
             Invoke-Strips
-            if (-not $Plan) { Wait-Network }
+            if (-not $Plan) { Wait-Network; Set-Clock }
             Invoke-Apps
             Invoke-Config
             Invoke-Windows

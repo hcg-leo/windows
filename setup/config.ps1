@@ -101,6 +101,12 @@ function Lock-File($path) {
     if ($LASTEXITCODE) { throw "could not lock $path" }
 }
 
+function Lock-Folder($path) {
+    icacls $path /setowner '*S-1-5-32-544' /T /Q | Out-Null
+    icacls $path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /Q | Out-Null
+    if ($LASTEXITCODE) { throw "could not lock $path" }
+}
+
 function Copy-Config($item) {
     $changed = 0
     $stamp = Get-Date -Format 'yyyy-MM-dd-HHmmss'
@@ -207,9 +213,10 @@ function Get-LibreWolfProfile {
 }
 
 function Stop-Spare {
-    $keys = Get-CimInstance Win32_Process -Filter "Name = 'AutoHotkey64.exe'" | Where-Object CommandLine -like '*wm.ahk*'
-    if (-not $keys) { return }
-    foreach ($one in $keys) { taskkill /PID $one.ProcessId 2>$null | Out-Null }
+    if (-not (Get-CimInstance Win32_Process -Filter "Name = 'AutoHotkey64.exe'" | Where-Object CommandLine -like '*wm.ahk*')) { return }
+    'DetectHiddenWindows true
+    while WinExist("\wm.ahk ahk_class AutoHotkey") && A_Index < 9
+        PostMessage(0x10), WinWaitClose(,, 3)' | & (Join-Path $programs 'AutoHotkey\AutoHotkey64.exe') '*' | Out-Null
     $deadline = (Get-Date).AddSeconds(20)
     while (($open = Get-Process librewolf -ErrorAction SilentlyContinue) -and -not ($open | Where-Object { $_.MainWindowHandle -ne 0 }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 }
@@ -291,7 +298,7 @@ function Set-Obsidian {
 
 function Invoke-Config($names) {
     Write-Title 'config'
-    $special = [ordered]@{ 'librewolf' = { try { Set-LibreWolf } finally { Start-Script 'wm' } }; 'minecraft' = { Set-Minecraft }; 'obsidian' = { Set-Obsidian }; 'vpn' = { Set-Vpn }; 'startup' = { Set-Startup } }
+    $special = [ordered]@{ 'librewolf' = { try { Set-LibreWolf } finally { if ($names -and $names -notcontains 'startup') { Start-Script 'wm' } } }; 'minecraft' = { Set-Minecraft }; 'obsidian' = { Set-Obsidian }; 'vpn' = { Set-Vpn }; 'startup' = { Set-Startup } }
     $files = @($names | Where-Object { $_ -and -not $special.Contains($_) })
     foreach ($item in $(if ($files -or -not $names) { Select-Named (Read-Json (Join-Path $config 'files.json')) $files 'config' })) {
         Step $item.name $(if ($Plan) { "$(Copy-Config $item), $($item.to)" }) { Copy-Config $item }

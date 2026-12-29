@@ -18,7 +18,6 @@
   { "name": "fan first", "group": "SUB_PROCESSOR", "id": "SYSCOOLPOL", "plugged": 1, "battery": 1 },
   { "name": "cpu boost", "group": "SUB_PROCESSOR", "id": "PERFBOOSTMODE", "plugged": 2, "battery": 1 },
   { "name": "screen off after", "group": "SUB_VIDEO", "id": "VIDEOIDLE", "plugged": 0, "battery": 300 },
-  { "name": "brightness", "group": "SUB_VIDEO", "id": "VIDEONORMALLEVEL", "plugged": 50, "battery": 50 },
   { "name": "video quality first", "group": "9596fb26-9850-41fd-ac3e-f7c3c00afd4b", "id": "10778347-1370-4ee0-8bbd-33bdacaade49", "plugged": 1, "battery": 1 },
   { "name": "video playing", "group": "9596fb26-9850-41fd-ac3e-f7c3c00afd4b", "id": "34c7b99f-9a6d-4b3c-8dc7-b6693b78cef4", "plugged": 0, "battery": 0 },
   { "name": "battery low at", "group": "SUB_BATTERY", "id": "BATLEVELLOW", "plugged": 10, "battery": 10 },

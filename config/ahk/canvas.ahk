@@ -14,7 +14,7 @@ Cell(text, ink, click := "", back := "") => {x: 0, y: 0, w: 0, h: 0, pad: 0, ali
 
 class Canvas {
     static all := Map()
-    items := [], hover := 0, mouse := -1, moved := () => 0, shown := "", edge := Nord.bg, long := 0
+    items := [], hover := 0, mouse := -1, moved := () => 0, shown := "", edge := Nord.bg, level := 0
 
     static __New() {
         for number, name in Map(0x0F, "Paint", 0x14, "Keep", 0x21, "Still", 0x200, "Move", 0x2A3, "Leave", 0x201, "Click", 0x203, "Click", 0x204, "Other", 0x206, "Other", 0x207, "Click", 0x209, "Click")
@@ -54,7 +54,7 @@ class Canvas {
     Width(text, font := this.font) => (this.Use(font), DllCall("GetTextExtentPoint32", "ptr", this.page, "str", text, "int", StrLen(text), "ptr", size := Buffer(8)), this.Use(this.font), NumGet(size, "int"))
 
     Set(items) {
-        look := ""
+        look := this.level "`n"
         for item in items
             look .= item.x "," item.y "," item.w "," item.text "," item.ink "," item.back "`n"
         this.items := items, hover := this.At(this.mouse)
@@ -66,30 +66,30 @@ class Canvas {
         this.Fill(0, 0, this.w, this.h, this.edge), this.Fill(1, 1, this.w - 2, this.h - 2, Nord.bg)
         for index, item in this.items
             this.Put(index, item)
-        this.Fill(0, this.h - 2, this.long, 2, Nord.frost), this.Show(0, 0, this.w, this.h)
+        if cut := Round(this.w * this.level) {
+            DllCall("IntersectClipRect", "ptr", this.page, "int", 0, "int", 0, "int", cut, "int", this.h), this.Fill(0, 0, cut, this.h, Nord.frost)
+            for index, item in this.items
+                this.Put(index, item, true)
+            DllCall("SelectClipRgn", "ptr", this.page, "ptr", 0)
+        }
+        this.Show(0, 0, this.w, this.h)
     }
 
-    Line(long) {
-        was := this.long, this.long := long
-        if long != was
-            this.Draw()
-    }
-
-    Put(index, item) {
-        back := index = this.hover && item.back = "" ? Nord.line : item.back
+    Put(index, item, over := false) {
+        back := index = this.hover && !this.passive && item.back = "" ? Nord.line : item.back
         if back != ""
             this.Fill(item.x, item.y, item.w, item.h, back)
         if item.HasOwnProp("parts")
-            return this.Parts(item)
+            return this.Parts(item, over)
         this.Use(item.roman ? this.roman : this.font), DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(item.ink))
         DllCall("DrawText", "ptr", this.page, "str", item.text, "int", -1, "ptr", this.Area(item.x + item.pad, item.y, item.w - 2 * item.pad, item.h), "uint", 0x8924 | item.align)
         this.Use(this.font)
     }
 
-    Parts(item) {
+    Parts(item, over) {
         x := item.x + (item.w - this.Width(item.text)) / 2
         for part in item.parts {
-            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(part[2]))
+            DllCall("SetTextColor", "ptr", this.page, "uint", this.Ink(over ? Nord.bg : part[2]))
             DllCall("DrawText", "ptr", this.page, "str", part[1], "int", -1, "ptr", this.Area(Round(x), item.y, item.w, item.h), "uint", 0x824)
             x += this.Width(part[1])
         }

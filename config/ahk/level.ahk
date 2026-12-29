@@ -1,10 +1,11 @@
 class Level {
-    static flyout := 0, name := "", was := "", light := "", until := 0, tick := ObjBindMethod(this, "Watch")
+    static flyout := 0, name := "", was := "", light := "", said := "", until := 0, tick := ObjBindMethod(this, "Watch")
 
     static Start() {
         this.was := this.Sound(), this.Hook()
         DllCall("ole32\CLSIDFromString", "wstr", "{ADED5E82-B909-4619-9949-F5D71DAC0BCB}", "ptr", kind := Buffer(16))
         DllCall("RegisterPowerSettingNotification", "ptr", A_ScriptHwnd, "ptr", kind, "uint", 0, "ptr")
+        OnMessage(DllCall("RegisterWindowMessage", "str", "osd"), ObjBindMethod(this, "Samsung"))
         OnMessage(DllCall("RegisterWindowMessage", "str", "TaskbarCreated"), (*) => SetTimer(ObjBindMethod(this, "Hook"), -2000))
     }
 
@@ -54,7 +55,22 @@ class Level {
             this.Open("light")
     }
 
-    static Value() => this.name = "vol" ? this.was : this.light
+    static Samsung(atom, *) {
+        static names := Map("KEYBOARDBACKLIGHT", "keys", "PERF_MODE", "mode", "FNLOCK", "fn lock", "TOUCHPAD", "touchpad", "BLOCK_CAM", "camera", "BLOCK_MIC", "mic", "BLOCK_RECORDING", "camera and mic")
+        size := DllCall("GlobalGetAtomName", "ushort", atom, "ptr", text := Buffer(200), "int", 100), DllCall("GlobalDeleteAtom", "ushort", atom)
+        if !size || !RegExMatch(StrGet(text), "^OSD_(\w+?)_?(\d|ON|OFF)$", &part) || !names.Has(part[1])
+            return
+        name := names[part[1]], value := part[2]
+        this.Say(name, name = "keys" ? [0, 30, 60, 100][value + 1] : name = "mode" ? ["silent", "quiet", "optimised", "fast"][value + 1] : InStr(part[1], "BLOCK") ? (value = "ON" ? "blocked" : "allowed") : StrLower(value))
+    }
 
-    static Item() => Cell(this.name " " this.Value(), Nord.bright)
+    static Say(name, said) => (this.said := said, this.Open(name))
+
+    static Value() => this.name = "vol" ? this.was : this.name = "light" ? this.light : this.said
+
+    static Alone() => this.until && this.name ~= "^(vol|light|keys|battery)$"
+
+    static Share() => this.Alone() && RegExMatch(this.Value(), "^\d+", &part) ? Min(part[], 100) / 100 : 0
+
+    static Item() => Stats.Pair(this.name, RegExMatch(value := this.Value(), "^\d+$") ? Format("{:3}", value) : value)
 }

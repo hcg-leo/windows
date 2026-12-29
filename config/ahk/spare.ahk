@@ -10,8 +10,8 @@ class Spare {
         DetectHiddenWindows(was)
         for name in Spares()
             this.all.Push(Map(
-                "librewolf", {exe: "librewolf.exe", kind: "MozillaWindowClass", many: true, path: A_ProgramFiles "\LibreWolf\librewolf.exe", title: "LibreWolf"},
-                "obsidian", {exe: "Obsidian.exe", kind: "Chrome_WidgetWin_1", many: false, path: EnvGet("LOCALAPPDATA") "\Programs\Obsidian\Obsidian.exe"})[name])
+                "librewolf", {exe: "librewolf.exe", kind: "MozillaWindowClass", many: true, run: '"' A_ProgramFiles '\LibreWolf\librewolf.exe"', title: "LibreWolf"},
+                "obsidian", {exe: "Obsidian.exe", kind: "Chrome_WidgetWin_1", many: false, run: A_Programs "\Obsidian.lnk"})[name])
         for app in this.all
             app.hwnd := app.after := 0, app.want := app.used := false, app.hooks := []
         OnExit((*) => this.Clear())
@@ -33,7 +33,7 @@ class Spare {
             if !app.many && ProcessExist(app.exe)
                 continue
             left := true
-            if !busy && A_TickCount >= app.after && FileExist(app.path) && !DllCall("shell32\SHQueryUserNotificationState", "int*", &state := 0) && state != 2 && state != 3 && state != 4
+            if !busy && A_TickCount >= app.after && ((state := Mood()) < 2 || state > 4)
                 return this.Load(app)
         }
         if !left
@@ -43,7 +43,7 @@ class Spare {
     static Load(app) {
         this.loading := app, this.front := DllCall("GetForegroundWindow", "ptr"), app.want := false, app.after := A_TickCount + 1500
         this.hooks := this.Hook([3, 0x8000, 0x8002, 0x800C]), SetTimer(this.quiet, -30000)
-        try Run('"' app.path '"', A_Desktop, "Hide")
+        try Run(app.run, A_Desktop, "Hide")
         catch
             this.Settle()
     }
@@ -71,16 +71,25 @@ class Spare {
                 if event = 0x8002
                     DllCall("ShowWindowAsync", "ptr", hwnd, "int", 0)
                 else if event = 3
-                    Focus(this.front)
+                    this.Back()
                 return
             }
             if event = 3
-                DllCall("IsWindowVisible", "ptr", hwnd) ? this.front := hwnd : Focus(this.front)
+                DllCall("IsWindowVisible", "ptr", hwnd) ? this.front := hwnd : this.Back()
+            else if event = 0x8000 && this.Again(app, hwnd)
+                app.want := true
         }
         for app in this.all
-            if hwnd = app.hwnd && app != this.loading && (event != 0x800C || this.Used(app))
+            if app != this.loading && (hwnd = app.hwnd ? event != 0x800C || this.Used(app) : event = 0x8000 && this.Again(app, hwnd))
                 return SetTimer(ObjBindMethod(this, "Show", app), -1)
     }
+
+    static Again(app, hwnd) {
+        try return !app.many && app.hwnd && WinGetClass(hwnd) = "Chrome_MessageWindow" && WinGetProcessName(hwnd) = app.exe && (id := WinGetPID(hwnd)) != (first := WinGetPID(app.hwnd)) && ProcessGetParent(id) != first
+        return false
+    }
+
+    static Back() => DllCall("IsWindowVisible", "ptr", Launcher.canvas.hwnd) ? Launcher.Front() : Focus(this.front)
 
     static Used(app) {
         DetectHiddenWindows true
@@ -101,6 +110,8 @@ class Spare {
         if app.want || this.Used(app) || DllCall("IsWindowVisible", "ptr", app.hwnd)
             return this.Show(app)
         app.hooks := this.Hook([3, 0x8002, 0x800C], app.hwnd)
+        if !app.many
+            app.hooks.Push(this.Hook([0x8000])*)
     }
 
     static Give(number) {

@@ -1,9 +1,9 @@
 class Buds {
     static home := EnvGet("LOCALAPPDATA") "\WPods", log := this.home "\logs\wpods.log", settings := this.home "\settings.json"
     static exe := EnvGet("ProgramFiles") "\WPods\WPods.exe", here := FileExist(this.exe) != ""
-    static modes := ["× off", "● noise cancelling", "○ transparency", "◐ adaptive"], kinds := ["off", "noiseCancellation", "transparency", "adaptive"]
+    static modes := ["plain", "noise cancelling", "transparency", "adaptive"], kinds := ["off", "noiseCancellation", "transparency", "adaptive"]
     static host := 0, main := 0, hook := 0, at := 0, linked := false, power := Map(), mode := 0, ids := Map(), stamp := ""
-    static lid := false, told := false, asked := 0, flash := 0, until := 0, trying := 0, send := 0, tick := ObjBindMethod(this, "Watch")
+    static lid := false, told := false, asked := 0, until := 0, trying := 0, send := 0, tick := ObjBindMethod(this, "Watch")
 
     static Start() {
         if !this.here
@@ -17,11 +17,13 @@ class Buds {
     static Check() {
         if !this.here
             return false
-        was := this.State()
+        was := this.State(), before := this.linked, known := this.at
         if !DllCall("IsWindow", "ptr", this.host)
             this.Find()
         if this.host
             this.Learn(), this.Read()
+        if known && before != this.linked
+            Level.Say("airpods", before ? "off" : "on")
         if this.State() = was
             return false
         if this.linked
@@ -110,7 +112,7 @@ class Buds {
         else if this.lid
             this.Follow()
         if !first && this.linked && this.mode != was
-            this.flash := A_TickCount + 1800, this.Follow()
+            Level.Say("airpods", this.modes[this.mode]), this.Follow()
     }
 
     static Item() {
@@ -118,8 +120,6 @@ class Buds {
         live := this.linked || this.lid && this.told, item.parts := []
         if this.trying
             item.parts.Push(["  connecting", Nord.frost])
-        else if A_TickCount < this.flash
-            item.parts.Push(["  " this.modes[this.mode], Nord.frost])
         for part in [["  l ", 4], ["  r ", 2], ["  c ", 8]]
             if (level := this.Level(part[2])) != ""
                 item.parts.Push([part[1], live ? Nord.soft : Nord.faint], [String(level), !live ? Nord.soft : level <= 20 ? Nord.red : Nord.text])
@@ -137,7 +137,7 @@ class Buds {
     static Toggle() {
         next := this.mode = 2 ? 3 : 2
         if this.Do("noise." this.kinds[next])
-            this.mode := next, this.flash := A_TickCount + 1800, Bar.Refresh()
+            this.mode := next, Level.Say("airpods", this.modes[next])
     }
 
     static Do(action) {
@@ -171,9 +171,7 @@ class Buds {
             this.send := 0, this.Do("connection.on")
         if this.trying && A_TickCount > this.trying
             this.trying := 0, Bar.Refresh()
-        if this.flash && A_TickCount > this.flash
-            this.flash := 0, Bar.Refresh()
-        if !this.flash && !this.trying && !this.lid && A_TickCount > this.until
+        if !this.trying && !this.lid && A_TickCount > this.until
             SetTimer(this.tick, 0)
     }
 

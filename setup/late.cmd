@@ -8,3 +8,11 @@ for %%d in (
     reg query "HKLM\SYSTEM\CurrentControlSet\Enum\%%~d" >nul 2>&1 && reg add "HKLM\SYSTEM\CurrentControlSet\Enum\%%~d" /v ConfigFlags /t REG_DWORD /d 1 /f >nul
 )
 del /q "%SystemRoot%\Temp\*.log" 2>nul
+net start w32time >nul 2>&1
+for /l %%n in (1,1,60) do (
+    w32tm /resync /rediscover >nul 2>&1
+    w32tm /query /source | find ",0x" >nul && goto done
+    ping -n 6 127.0.0.1 >nul
+)
+:done
+net stop w32time >nul 2>&1

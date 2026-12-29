@@ -1,5 +1,43 @@
 Spares() => ["librewolf", "obsidian"]
 
+Online() {
+    static list := ComObject("{DCB00C01-570F-4A9B-8D69-199FDBA5723B}", "{DCB00000-570F-4A9B-8D69-199FDBA5723B}")
+    ComCall(12, list, "short*", &on := 0)
+    return on != 0
+}
+
+Mood() {
+    DllCall("shell32\SHQueryUserNotificationState", "int*", &state := 0)
+    return state
+}
+
+Covered() {
+    if Mood() = 3
+        return true
+    for hwnd in WinGetList()
+        try if Shown(hwnd) {
+            WinGetPos(&x, &y, &w, &h, hwnd)
+            if x <= 0 && y <= 0 && x + w >= A_ScreenWidth && y + h >= A_ScreenHeight
+                return true
+        }
+    return false
+}
+
+Borrowed() {
+    size := []
+    for mode in [-1, -2] {
+        NumPut("ushort", 220, info := Buffer(220, 0), 68), DllCall("EnumDisplaySettings", "ptr", 0, "int", mode, "ptr", info)
+        size.Push(NumGet(info, 172, "int64"))
+    }
+    return size[1] != size[2]
+}
+
+Busy() {
+    static twice := false
+    wait := Covered() ? 5000 : !twice && Borrowed() ? 2000 : 0
+    return (twice := wait = 2000, wait)
+}
+
 Vault() => EnvGet("ProgramFiles") "\vpn"
 
 Vpns() {
@@ -30,10 +68,13 @@ Target(n) {
     return found
 }
 
-Current() {
-    key := "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops"
-    return (InStr(RegRead(key, "VirtualDesktopIDs", ""), RegRead(key, "CurrentVirtualDesktop", "none")) - 1) // 32 + 1
+Order(name := "VirtualDesktopIDs") {
+    Loop 9
+        try return RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops", name, "")
+    return ""
 }
+
+Current() => (InStr(Order(), Order("CurrentVirtualDesktop") || "none") - 1) // 32 + 1
 
 Desktop(n, action, *) {
     static want := 0

@@ -18,6 +18,7 @@ Windows Registry Editor Version 5.00
 "AccentColorMenu"=dword:ff40342e
 
 [HKEY_CURRENT_USER\Control Panel\Desktop]
+"DelayLockInterval"=dword:0000003c
 "AutoColorization"=dword:00000000
 "WindowArrangementActive"="1"
 "JPEGImportQuality"=dword:00000064

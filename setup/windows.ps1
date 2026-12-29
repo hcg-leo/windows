@@ -122,13 +122,41 @@ function Set-Power {
     'plan and app preloading on'
 }
 
+function Set-Clock {
+    Start-Service W32Time
+    foreach ($try in 1..5) {
+        w32tm.exe /resync /rediscover | Out-Null
+        if ((w32tm.exe /query /source) -match ',0x') { break }
+        Start-Sleep 2
+    }
+    Stop-Service W32Time
+}
+
 function Set-Late {
     $to = New-Folder (Join-Path $env:ProgramFiles 'windows-setup')
     Copy-Item (Join-Path $PSScriptRoot 'late.cmd') $to -Force
+    Lock-Folder $to
     $who = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
     $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
     Set-Task 'late' $cmd "/c `"`"$to\late.cmd`"`"" $to (New-ScheduledTaskTrigger -AtStartup) $who
-    'sound, thunderbolt and camera after the sign in screen'
+    'clock, sound, thunderbolt and camera after the sign in screen'
+}
+
+function Set-Popups {
+    if (-not (Get-Item "$env:SystemRoot\System32\DriverStore\FileRepository\sfourswcomp*\SamsungSystemSupportOSD.exe" -ErrorAction SilentlyContinue)) { return 'not a samsung' }
+    $to = New-Folder (Join-Path $env:ProgramFiles 'windows-setup')
+    $exe = Join-Path $to 'osd.exe'
+    $code = Join-Path $PSScriptRoot 'osd.cs'
+    $mark = (Get-FileHash -LiteralPath $code).Hash
+    if (-not (Test-Path $exe) -or (Get-Versions)['osd'] -ne $mark) {
+        Add-Type -Path $code -OutputAssembly $exe -OutputType WindowsApplication
+        Set-Version 'osd' $mark
+    }
+    Lock-Folder $to
+    $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SamsungSystemSupportOSD.exe'
+    [void](New-Item $key -Force)
+    Set-ItemProperty $key Debugger "`"$exe`""
+    'keyboard light and performance go to the bar'
 }
 
 function Set-Wallpaper {
@@ -228,6 +256,7 @@ function Restart-Explorer {
     foreach ($file in Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db" -Force) { try { $file.Delete() } catch { } }
     Start-Sleep 1
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+    Run "$env:SystemRoot\System32\reg.exe" @('import', (Join-Path $config 'windows\windows.reg')) -log 'reg'
     'restarted, sign out once for the rest'
 }
 
@@ -261,6 +290,7 @@ function Invoke-Windows($names) {
     Invoke-Steps 'windows' ([ordered]@{
         'power'     = { Set-Power }
         'late'      = { Set-Late }
+        'popups'    = { Set-Popups }
         'mouse'     = { Invoke-SystemParameter 113 ([IntPtr]4) 3; 'speed 4' }
         'displays'  = { Set-Displays }
         'fonts'     = { Install-Fonts }
