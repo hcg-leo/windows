@@ -2,11 +2,11 @@
   {
     "context": "Workspace || Editor && mode == full",
     "bindings": {
-      "ctrl-s": "workspace::ToggleLeftDock",
+      "ctrl-s": ["action::Sequence", ["workspace::ToggleLeftDock", ["workspace::SendKeystrokes", "f21 f22 enter"]]],
       "ctrl-g": "workspace::ToggleRightDock",
       "ctrl-enter": "workspace::ToggleBottomDock",
       "ctrl-e": "file_finder::Toggle",
-      "ctrl-shift-e": "project_panel::ToggleFocus",
+      "ctrl-shift-e": ["action::Sequence", ["project_panel::ToggleFocus", ["workspace::SendKeystrokes", "f21 f23 enter"]]],
       "ctrl-r": "command_palette::Toggle",
       "ctrl-t": "workspace::NewFile",
       "ctrl-w": "pane::CloseActiveItem",
@@ -33,7 +33,7 @@
   {
     "context": "GitPanel || (GitPanel > Editor)",
     "bindings": {
-      "ctrl-s": "workspace::ToggleLeftDock",
+      "ctrl-s": ["action::Sequence", ["workspace::ToggleLeftDock", ["workspace::SendKeystrokes", "f21 f22 enter"]]],
       "ctrl-g": "workspace::ToggleRightDock",
       "ctrl-enter": "workspace::ToggleBottomDock",
       "ctrl-r": "command_palette::Toggle"
@@ -43,6 +43,25 @@
     "context": "Terminal",
     "bindings": {
       "ctrl-w": "workspace::ToggleZoom"
+    }
+  },
+  {
+    "context": "(Workspace || Editor && mode == full || GitPanel || (GitPanel > Editor)) && !left_dock",
+    "bindings": {
+      "ctrl-s": ["action::Sequence", ["workspace::ToggleLeftDock", ["workspace::SendKeystrokes", "f21 f23 enter"]]]
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "f21": "settings_profile_selector::Toggle"
+    }
+  },
+  {
+    "context": "Picker > Editor",
+    "bindings": {
+      "f22": "menu::SelectFirst",
+      "f23": "menu::SelectLast"
     }
   }
 ]
