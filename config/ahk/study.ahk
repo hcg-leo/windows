@@ -18,7 +18,7 @@ class Study {
         return []
     }
 
-    static Left() => RegExMatch(this.text, "^\S+ \d+ (\d+)", &part) ? Max(0, part[1] // 1000 - DateDiff(A_NowUTC, "19700101", "s")) : 0
+    static Left() => RegExMatch(this.text, "^\S+ \d+ (\d+) \d+ (\d+)", &part) ? Max(0, part[1] // 1000 - Max(part[2] // 1000, DateDiff(A_NowUTC, "19700101", "s"))) : 0
 
     static Share() {
         part := StrSplit(this.text, " "), left := this.Left()

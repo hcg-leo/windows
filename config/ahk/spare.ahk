@@ -1,5 +1,5 @@
 class Spare {
-    static all := [], loading := 0, front := 0, hooks := [], until := 0, quiet := ObjBindMethod(this, "Settle"), fill := ObjBindMethod(this, "Look")
+    static all := [], loading := 0, front := 0, calm := 0, hooks := [], until := 0, quiet := ObjBindMethod(this, "Settle"), fill := ObjBindMethod(this, "Look"), guard := ObjBindMethod(this, "Hold")
     static spy := CallbackCreate((hook, event, hwnd, object, *) => object || (was := DetectHiddenWindows(true), Spare.Seen(event, hwnd), DetectHiddenWindows(was)), "F", 7)
 
     static Start() {
@@ -13,7 +13,7 @@ class Spare {
                 "librewolf", {exe: "librewolf.exe", kind: "MozillaWindowClass", many: true, run: '"' A_ProgramFiles '\LibreWolf\librewolf.exe"', title: "LibreWolf"},
                 "obsidian", {exe: "Obsidian.exe", kind: "Chrome_WidgetWin_1", many: false, run: A_Programs "\Obsidian.lnk"})[name])
         for app in this.all
-            app.hwnd := app.after := 0, app.want := app.used := false, app.hooks := []
+            app.hwnd := app.after := app.first := 0, app.want := app.used := false, app.hooks := []
         OnExit((*) => this.Clear())
         this.Wake()
     }
@@ -41,8 +41,8 @@ class Spare {
     }
 
     static Load(app) {
-        this.loading := app, this.front := DllCall("GetForegroundWindow", "ptr"), app.want := false, app.after := A_TickCount + 1500
-        this.hooks := this.Hook([3, 0x8000, 0x8002, 0x800C]), SetTimer(this.quiet, -30000)
+        this.loading := app, this.front := DllCall("GetForegroundWindow", "ptr"), app.want := false, app.first := 0, app.after := A_TickCount + 1500
+        this.hooks := this.Hook([3, 0x8000, 0x8002, 0x800C]), SetTimer(this.quiet, -30000), this.calm := A_TickCount + 30000, SetTimer(this.guard, 20)
         try Run(app.run, A_Desktop, "Hide")
         catch
             this.Settle()
@@ -74,10 +74,14 @@ class Spare {
                     this.Back()
                 return
             }
-            if event = 3
-                DllCall("IsWindowVisible", "ptr", hwnd) ? this.front := hwnd : this.Back()
-            else if event = 0x8000 && this.Again(app, hwnd)
-                app.want := true
+            if event = 0x8000 && this.Again(app, hwnd)
+                app.want := true, app.hwnd && SetTimer(this.quiet, -200)
+        }
+        if event = 3 {
+            for app in this.all
+                if hwnd = app.hwnd
+                    return app.many ? SetTimer(ObjBindMethod(this, "Show", app), -1) : this.Back()
+            return DllCall("IsWindowVisible", "ptr", hwnd) ? this.front := hwnd : this.loading && this.Back()
         }
         for app in this.all
             if app != this.loading && (hwnd = app.hwnd ? event != 0x800C || this.Used(app) : event = 0x8000 && this.Again(app, hwnd))
@@ -85,11 +89,23 @@ class Spare {
     }
 
     static Again(app, hwnd) {
-        try return !app.many && app.hwnd && WinGetClass(hwnd) = "Chrome_MessageWindow" && WinGetProcessName(hwnd) = app.exe && (id := WinGetPID(hwnd)) != (first := WinGetPID(app.hwnd)) && ProcessGetParent(id) != first
+        try if !app.many && WinGetClass(hwnd) = "Chrome_MessageWindow" && WinGetProcessName(hwnd) = app.exe {
+            id := WinGetPID(hwnd), app.first := app.hwnd ? WinGetPID(app.hwnd) : app.first || id
+            return id != app.first && ProcessGetParent(id) != app.first
+        }
         return false
     }
 
-    static Back() => DllCall("IsWindowVisible", "ptr", Launcher.canvas.hwnd) ? Launcher.Front() : Focus(this.front)
+    static Hold() {
+        if !this.loading && A_TickCount > this.calm
+            return SetTimer(this.guard, 0)
+        now := DllCall("GetForegroundWindow", "ptr")
+        for app in this.all
+            if now && now = app.hwnd && (app = this.loading || !app.many)
+                return this.Back()
+    }
+
+    static Back() => DllCall("IsWindowVisible", "ptr", Launcher.canvas.hwnd) ? Launcher.Front() : DllCall("IsWindowVisible", "ptr", this.front) && Focus(this.front) || FocusTop()
 
     static Used(app) {
         DetectHiddenWindows true
@@ -107,9 +123,9 @@ class Spare {
             return (this.Forget(app), app.after := A_TickCount + 60000)
         if app.want || this.Used(app) || DllCall("IsWindowVisible", "ptr", app.hwnd)
             return this.Show(app)
-        app.hooks := this.Hook([3, 0x8002, 0x800C], app.hwnd)
+        app.hooks := this.Hook(app.many ? [3, 0x8002, 0x800C] : [0x8002], app.hwnd)
         if !app.many
-            app.hooks.Push(this.Hook([0x8000])*)
+            app.hooks.Push(this.Hook([3, 0x8000])*)
     }
 
     static Give(number) {

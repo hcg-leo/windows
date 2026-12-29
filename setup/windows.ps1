@@ -118,7 +118,9 @@ function Set-Power {
     Run $boot @('/timeout', $wait) -log 'power'
     Set-Service SysMain -StartupType Automatic
     Start-Service SysMain
-    Disable-MMAgent -MemoryCompression -ApplicationPreLaunch -PageCombining
+    $agent = Get-MMAgent
+    if ($agent.MemoryCompression -or $agent.ApplicationPreLaunch -or $agent.PageCombining) { Disable-MMAgent -MemoryCompression -ApplicationPreLaunch -PageCombining }
+    Start-Service SysMain
     'plan and app preloading on'
 }
 
@@ -196,6 +198,32 @@ function Set-Pins {
     Start-Sleep 2
     Remove-ItemProperty $policy StartLayoutFile, LockedStartLayout
     if (& $pinned) { 'librewolf, chromium and obsidian' } else { throw 'windows did not take the pins' }
+}
+
+function Set-Browser {
+    if (-not (Test-Path 'HKLM:\SOFTWARE\Classes\LibreWolfHTM')) { return 'librewolf is not here' }
+    $links = 'Software\Microsoft\Windows\Shell\Associations\UrlAssociations'
+    $files = 'Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts'
+    $user = [Microsoft.Win32.Registry]::CurrentUser
+    $ready = {
+        $ids = @((Get-ItemProperty "HKCU:\$links\https\UserChoice", "HKCU:\$links\https\UserChoiceLatest\ProgId" -ErrorAction SilentlyContinue).ProgId | Where-Object { $_ })
+        $ids -and -not ($ids -ne 'LibreWolfHTM')
+    }
+    if (& $ready) { return 'librewolf' }
+    foreach ($kind in 'http', 'https') { $user.DeleteSubKeyTree("$links\$kind\UserChoice", $false) }
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $id = 'SystemSettings_DefaultApps_DefaultBrowserWithPinToStartAndTaskbarAction_Button'
+    $find = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+    Start-Process 'ms-settings:defaultapps?registeredAppMachine=LibreWolf'
+    foreach ($try in 1..20) {
+        Start-Sleep -Milliseconds 500
+        $button = [Windows.Automation.AutomationElement]::RootElement.FindFirst('Descendants', $find)
+        if ($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); break }
+    }
+    Start-Sleep 2
+    Stop-Process -Name SystemSettings -ErrorAction SilentlyContinue
+    foreach ($type in '.html', '.htm') { foreach ($key in 'UserChoice', 'UserChoiceLatest') { $user.DeleteSubKeyTree("$files\$type\$key", $false) } }
+    if (& $ready) { 'librewolf' } else { throw 'windows did not take librewolf, set it in settings under default apps' }
 }
 
 function Set-Sidebar {
@@ -300,6 +328,7 @@ function Invoke-Windows($names) {
         'wallpaper' = { Set-Wallpaper }
         'name'      = { if ($env:COMPUTERNAME -eq 'main') { 'main' } else { Rename-Computer -NewName 'main' -Force -WarningAction SilentlyContinue; 'main after a restart' } }
         'pins'      = { Set-Pins }
+        'browser'   = { Set-Browser }
         'sidebar'   = { Set-Sidebar }
         'send to'   = { Hide-SendTo }
         'library'   = { Hide-Library }
