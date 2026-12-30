@@ -150,6 +150,8 @@ class Bar {
         if scan
             this.used := this.Scan()
         row := [clock := this.Clock()], x := 0, start := this.wide - Px(3) - this.canvas.Width(clock.text) - Px(16), this.Place(clock, start)
+        if Buds.linked || Buds.lid || Buds.trying
+            row.Push(item := Buds.Item()), this.Place(item, 0), item.x := start -= item.w
         for item in this.Desktops()
             x := this.Place(item, x), row.Push(item)
         this.Middle(row, x, start), this.canvas.level := Level.Fills() ? Level.Share() : Study.Share(), this.canvas.Set(row)
@@ -175,7 +177,7 @@ class Bar {
     static Toggle(*) => (this.fixed := !this.fixed, this.hush := !this.fixed, this.Refresh())
 
     static Names(left, right, busy) {
-        half := this.wide // 2, room := 2 * Min(half // 2, half - left, right - half), pad := Px(16), name := busy ? "" : this.title, song := Media.name, by := Media.artist = "" ? "" : "  " Media.artist
+        half := this.wide // 2, room := 2 * Min(half // 2, half - left, right - half), pad := Px(16), song := Media.name, name := busy || Media.on && song != "" ? "" : this.title, by := Media.artist = "" ? "" : "  " Media.artist
         if StrLen(song) > 3 && InStr(name, song)
             name := ""
         if song != "" {
@@ -239,8 +241,6 @@ class Bar {
 
     static Going() {
         DllCall("GetSystemPowerStatus", "ptr", power := Buffer(12, 0)), charge := NumGet(power, 2, "uchar"), row := []
-        if Buds.linked || Buds.lid || Buds.trying
-            row.Push(Buds.Item())
         if NumGet(power, 0, "uchar") != 1 && charge <= 20
             row.Push(Cell("battery " charge, Nord.red, (*) => Run("ms-settings:powersleep")))
         if !this.net
