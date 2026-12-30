@@ -61,6 +61,16 @@ class Launcher {
 
     static Dial(index, *) => PostMessage(0x8004, index,,, Interface())
 
+    static Alone() {
+        names := ["vpn-hold"], from := A_TickCount
+        try this.Dial(0)
+        for name in Vpns()
+            names.Push("vpn-udp-" name, "vpn-tls-" name)
+        for name in names
+            while Status(name) > 1 && A_TickCount - from < 5000
+                Sleep(50)
+    }
+
     static Toggle() => WinActive("ahk_id " this.canvas.hwnd) ? this.Cancel() : this.Open()
 
     static Cancel() {
@@ -197,8 +207,8 @@ class Launcher {
     static Fill() {
         query := StrLower(Trim(this.box.Value)), this.found := this.Find(query), items := []
         for index, entry in this.found {
-            on := index = this.picked, hot := entry.HasProp("power") && this.armed = entry.name
-            item := Cell(entry.name (hot ? "?" : ""), hot ? Nord.red : on ? Nord.bg : Nord.text, ObjBindMethod(this, "Go", index), on ? hot ? Nord.press : Nord.frost : "")
+            on := index = this.picked, hot := this.armed = entry.name
+            item := Cell(entry.name (!hot ? "" : entry.HasProp("power") ? "?" : ", restart first?"), hot ? Nord.red : on ? Nord.bg : Nord.text, ObjBindMethod(this, "Go", index), on ? hot ? Nord.press : Nord.frost : "")
             item.x := 1, item.y := this.top + (index - 1) * this.row, item.w := this.width - 2, item.h := this.row, item.pad := Px(14) - 1, item.align := 0
             items.Push(item)
         }
@@ -210,10 +220,10 @@ class Launcher {
             this.Show()
     }
 
-    static Off(name, *) {
+    static Off(name, act := this.power.Get(name, 0)) {
         if name != "lock" && name != "sleep" && this.armed != name
             return (this.armed := name, this.Fill())
-        this.Close(), this.power[name]()
+        this.Close(), act()
     }
 
     static Renew() {
@@ -289,6 +299,8 @@ class Launcher {
             return this.Task(entry.task)
         if entry.HasProp("power")
             return this.Off(entry.name)
+        if entry.name = "valorant" && Status("vgk") = 1
+            return this.Off(entry.name, (*) => Run('*RunAs "' A_ComSpec '" /c sc config vgk start= system && shutdown /r /t 0',, "Hide"))
         this.fresh := A_TickCount + 10000, this.Close()
         if entry.HasProp("web")
             return Run('"' A_ProgramFiles '\LibreWolf\librewolf.exe" --search "' StrReplace(entry.web, '"') '"')
@@ -296,6 +308,8 @@ class Launcher {
             try entry.act()
         } else if !this.Ready(entry.name) {
             this.Renew()
+            if entry.name = "valorant"
+                this.Alone()
             try Run(entry.run)
         }
         entry.uses += 1, RegWrite(RegRead(this.uses, entry.name, 0) + 1, "REG_DWORD", this.uses, entry.name)

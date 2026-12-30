@@ -150,3 +150,11 @@ Shown(hwnd, cloak := 0, bare := false) {
     }
     return false
 }
+
+Status(name) {
+    manager := DllCall("advapi32\OpenSCManager", "ptr", 0, "ptr", 0, "uint", 1, "ptr"), service := DllCall("advapi32\OpenService", "ptr", manager, "str", name, "uint", 4, "ptr")
+    DllCall("advapi32\QueryServiceStatus", "ptr", service, "ptr", state := Buffer(28, 0))
+    for handle in [service, manager]
+        DllCall("advapi32\CloseServiceHandle", "ptr", handle)
+    return service && NumGet(state, 4, "uint")
+}

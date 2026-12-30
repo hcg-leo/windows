@@ -1,4 +1,5 @@
 @echo off
+sc config vgk start= disabled >nul 2>&1
 for %%d in (
     "PCI\VEN_8086&DEV_51CA&SUBSYS_CA06144D&REV_01\3&11583659&0&FB"
     "PCI\VEN_8086&DEV_A76E&SUBSYS_CA06144D&REV_00\3&11583659&0&38"
