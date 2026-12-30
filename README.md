@@ -51,76 +51,42 @@ my setup for windows - thats it.
 
 **speed**
 
-the same laptop with a normal windows 11 against this. the normal side is a guess, my side is measured.
+| what | normal windows | this |
+| --- | --- | --- |
+| processes | 187 | 55 |
+| services running | about 130 | 57 |
+| scheduled tasks on | about 150 | 22 |
+| app packages | 112 | 62 |
+| cpu doing nothing | 10% | 1.1% |
+| power doing nothing | about 10 w | 3.4 w |
+| memory used by programs | about 3 gb | 0.56 gb |
+| boot to desktop | 42 s | 15 s |
+| search opens | about 300 ms | 6.4 ms |
+| discord memory | 1 gb | 116 mb |
+| vpn memory | 340 mb | 24 mb |
+| minecraft | about 150 fps | 662 fps |
+
+**opening apps**
 
 | what | normal windows | this |
 | --- | --- | --- |
-| processes, browser and notes open | about 200 | 92 |
-| services running | about 130 | 62 |
-| scheduled tasks on | about 150 | 22 |
-| cpu busy doing nothing | about 4% | 1.2% |
-| search opens in | about 300 ms | 6.4 ms |
-| memory used, discord and a terminal open | about 6.5 gb | 3.4 gb |
-| discord, memory | about 450 mb | 116 mb |
-| discord, opens the second time in | about 2 s | 0.3 s |
-| vpn, memory | about 340 mb | 24 to 42 mb |
-| minecraft 1.21.11 in a world | about 150 fps | 662 fps |
-| boot, without valorants anti-cheat | about 15 s | 6 to 10 s |
-| store apps | about 45 | 10 |
+| librewolf | about 950 ms | 32 ms |
+| obsidian | about 600 ms | 31 ms |
+| discord | about 300 ms | 47 ms |
+| mpv | about 150 ms | 82 ms |
+| terminal | about 500 ms | 109 ms |
+| prism launcher | about 200 ms | 125 ms |
+| a 4k picture | about 400 ms | 144 ms |
+| zed | about 300 ms | 162 ms |
+| file explorer | about 400 ms | 172 ms |
+| localsend | about 600 ms | 343 ms |
+| onenote | about 1 s | 344 ms |
+| chromium | about 800 ms | 407 ms |
+| rnote | about 850 ms | 563 ms |
+| settings | about 1.1 s | 617 ms |
+| minecraft | about 30 s | 17.7 s |
 
-with vanguard boot takes 18 s, the valorant part below has a way around it.
-
-**bar**
-
-- desktops are roman numerals: the block is where you are, white has windows, blue wants you
-- window name in the middle with the song next to it, click it to pause and right click to skip
-- point at the clock and the middle turns into uptime, study streak, cpu, gpu, ram, heat, network and battery. click it to keep them there
-- volume, brightness, keyboard light and charging fill the whole bar like a level and hide everything else
-- windows and samsungs own popups are gone, the bar says it instead: performance mode, fn lock, touchpad, camera and mic block, wifi, airpods, vpn
-- airpods battery for left, right and case. it lights up when the case opens, a click switches noise cancelling and transparency
-- time studied today comes from obsidian, a click starts the focus timer
-- knows when a game borrows the screen and stays out of its way
-- win esc swaps it for the normal taskbar and back
-
-**windows and search**
-
-- no title bars, no round corners, a 4 pixel gap around everything
-- hold win and drag from anywhere in a window to move it, right drag to resize, scroll for volume
-- press win and type: apps, 80 settings pages, the web, vpn, airpods, restart. it learns what you use most
-- t and some text in search adds a task to obsidian, win shift t does it from anywhere
-- librewolf and obsidian keep a hidden window loaded, so they are just there when you open them
-
-**vpn**
-
-- my own wireguard client with no window, it lives in the bar and joins in under a second
-- when a network blocks vpns it hides as normal web traffic by itself
-- if the line drops nothing gets out until its back
-
-**apps**
-
-- discord and localsend are built from source with my own patches: square, lowercase, words instead of icons. discord is a native one in rust, not a browser
-- librewolf has its tabs on the side, bookmarks as icons next to the address, and 15 sites with their own nord theme
-- chess.com without the streaks, leagues, coach and animations, jellyfin with a slim media strip instead of the big one
-- mpv plays everything and shows pictures too, with a bar thats only text and a line
-- zed with vim keys and nothing else on screen, no title bar, tabs, buttons or ai. a small map of the code shows while the sidebar is open
-- the terminal prompt is the folder, the branch and how far ahead it is, and it turns red after an error
-
-**minecraft**
-
-- java 25 with zgc and small object headers, 1.1 gb less memory at the menu than on java 21
-- my own nord pack: 178 textures and a shader that recolours the menu text
-- 42 mods for pvp, 65 for survival
-
-**look**
-
-- nord and geist mono everywhere, even in 7zip, rnote and the airpods app
-- 15 cursors of my own
-
-**under it**
-
-- 89 services and drivers off, and no updates, telemetry, widgets, notifications, indexing or lock screen
-- sound card, thunderbolt and camera load after the sign in screen so they dont hold up the boot
-- the clock syncs at every start, because a wrong clock breaks vpns
+about means its a guess
 
 ## install
 
@@ -148,18 +114,3 @@ HKLM\SYSTEM\CurrentControlSet\Services\wscsvc
 HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefsvc
 HKLM\SYSTEM\CurrentControlSet\Services\webthreatdefusersvc
 ```
-
-## valorant
-
-vanguard can run only while you play, riot calls that pre-check. its icon doesnt start with windows here, so open vgtray in C:\Program Files\Riot Vanguard, right click the icon by the clock, and if pre-check is there:
-
-1. turn on memory integrity, which it needs. run this in a terminal as admin and restart
-
-```
-reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f
-reg add HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity /v Enabled /t REG_DWORD /d 1 /f
-```
-
-2. right click the icon again and run pre-check
-
-memory integrity is off until then because it slows the game down a little.
