@@ -190,7 +190,6 @@ key_key.healthindicators.overrideAllFilters:key.keyboard.right
 key_key.healthindicators.increaseHeartOffset:key.keyboard.up
 key_key.healthindicators.decreaseHeartOffset:key.keyboard.down
 key_key.healthindicators.openModMenuConfig:key.keyboard.i
-key_Toggle Motion Blur:key.keyboard.unknown
 key_key.push_to_talk:key.mouse.5
 key_key.whisper:key.keyboard.unknown
 key_key.mute_microphone:key.keyboard.unknown
