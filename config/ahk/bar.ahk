@@ -1,5 +1,6 @@
 class Bar {
-    static dpi := Density(), height := Px(28), gap := 4, strips := [], used := Map(), wants := Map(), idle := Map(), under := false, title := "", peek := false, fixed := false, hush := false, power := 0, net := 1
+    static dpi := Density(), height := Px(28), gap := 4, strips := [], used := Map(), wants := Map(), idle := Map(), under := false, title := "", peek := false, fixed := false, hush := false, power := 0, net := 1, front := 0, order := [], open := Map()
+    static aliases := Map("windowsterminal", "terminal", "rustcord", "discord", "explorer", "files", "localsend_app", "localsend", "javaw", "minecraft", "prismlauncher", "prism")
     static numerals := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"], path := "Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops"
     static later := ObjBindMethod(this, "Refresh", true), sweep := ObjBindMethod(this, "Reap"), named := ObjBindMethod(this, "Name"), look := ObjBindMethod(this, "Refresh")
 
@@ -83,8 +84,10 @@ class Bar {
             title := blank ? "" : RegExReplace(StrLower(WinGetTitle(hwnd)), "i)^([\p{So}·•*\s]|\(\d+\))+| \W (\Q" app "\E|chromium|file explorer).*$|\s+$")
         } catch
             return
-        if title != this.title
-            this.title := title, this.Refresh()
+        if !blank && !this.open.Has(hwnd)
+            this.Changed()
+        if title != this.title || hwnd != this.front
+            this.title := title, this.front := hwnd, this.Refresh()
     }
 
     static Leave(reason, *) {
@@ -148,13 +151,19 @@ class Bar {
         if this.under && !Level.until
             return
         if scan
-            this.used := this.Scan()
+            this.used := this.Scan(), this.List()
         row := [clock := this.Clock()], x := 0, start := this.wide - Px(3) - this.canvas.Width(clock.text) - Px(16), this.Place(clock, start)
         if Buds.linked || Buds.lid || Buds.trying
             row.Push(item := Buds.Item()), this.Place(item, 0), item.x := start -= item.w
         for item in this.Desktops()
             x := this.Place(item, x), row.Push(item)
-        this.Middle(row, x, start), this.canvas.level := Level.Fills() ? Level.Share() : Study.Share(), this.canvas.Set(row)
+        edge := x, x += Px(14)
+        for item in this.Apps() {
+            if (x := this.Place(item, x)) > this.wide // 2 - Px(180)
+                break
+            edge := x, row.Push(item)
+        }
+        x := edge, this.Middle(row, x, start), this.canvas.level := Level.Fills() ? Level.Share() : Study.Share(), this.canvas.Set(row)
     }
 
     static Place(item, x) => (item.x := x, item.w := Max(item.w, this.canvas.Width(item.text, item.roman ? this.canvas.roman : this.canvas.font) + Px(16)), item.h := this.height, x + item.w)
@@ -186,6 +195,8 @@ class Bar {
             song := this.Cut(song, (name = "" ? room : room // 2) - pad), room -= this.canvas.Width(song by) + pad
         }
         items := []
+        if room < Px(100)
+            return items
         if name != ""
             items.Push(Cell(this.Cut(name, room - pad), Nord.text))
         if song != "" {
@@ -211,6 +222,48 @@ class Bar {
                 row.Push(item := Cell(this.numerals[A_Index], here ? Nord.bg : [Nord.dim, Nord.bright, Nord.frost][state + 1], Desktop.Bind(A_Index, 9), here ? Nord.frost : "")), item.roman := true
         }
         return row
+    }
+
+    static List() {
+        open := Map(), order := [], known := Map()
+        for hwnd in this.order
+            if DllCall("IsWindow", "ptr", hwnd)
+                order.Push(hwnd), known[hwnd] := true
+        for hwnd in WinGetList()
+            if Shown(hwnd)
+                open[hwnd] := this.Called(hwnd), known.Has(hwnd) || order.Push(hwnd)
+        this.open := open, this.order := order
+    }
+
+    static Called(hwnd) {
+        try {
+            name := RegExReplace(StrLower(WinGetProcessName(hwnd)), "\.exe$")
+            return name = "applicationframehost" ? this.Cut(StrLower(WinGetTitle(hwnd)), Px(160)) : this.aliases.Get(name, name)
+        }
+        return "?"
+    }
+
+    static Apps() {
+        row := [], count := Map()
+        for hwnd in this.order {
+            if !this.open.Has(hwnd)
+                continue
+            name := this.open[hwnd], number := count[name] := count.Get(name, 0) + 1
+            ink := hwnd = this.front ? Nord.bright : this.wants.Has(hwnd) ? Nord.frost : Nord.faint
+            row.Push(Cell(number > 1 ? name " " number : name, ink, ObjBindMethod(this, "Pick", hwnd)))
+        }
+        return row
+    }
+
+    static Jump(n, *) {
+        this.List()
+        for hwnd in this.order
+            if this.open.Has(hwnd) && !--n
+                return (Strike(0xE8), Focus(hwnd))
+    }
+
+    static Pick(hwnd, close, *) {
+        try close ? WinClose(hwnd) : WinActive(hwnd) ? WinMinimize(hwnd) : Focus(hwnd)
     }
 
     static Scan() {

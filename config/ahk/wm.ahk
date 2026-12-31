@@ -31,6 +31,10 @@ Loop 10 {
     Hotkey("#" Mod(A_Index, 10), Desktop.Bind(A_Index, 9))
     Hotkey("#+" Mod(A_Index, 10), Desktop.Bind(A_Index, 10))
 }
+HotIf((*) => !Interface())
+Loop 9
+    Hotkey("!" A_Index, Jump.Bind(A_Index))
+HotIf()
 
 Ready(), Launcher.Start(), Spare.Start()
 SetTimer(() => ProcessClose("CrossDeviceResume.exe"), -60000)
@@ -63,6 +67,22 @@ Welcome(hwnd) {
         empty := true
     if empty || front = Launcher.back && A_TickCount < Launcher.fresh
         Focus(hwnd)
+}
+
+Jump(n, *) {
+    static order := []
+    open := Map(), next := []
+    for hwnd in WinGetList()
+        if Shown(hwnd)
+            open[hwnd] := true
+    for hwnd in order
+        if open.Has(hwnd)
+            next.Push(hwnd), open.Delete(hwnd)
+    for hwnd in open
+        next.Push(hwnd)
+    order := next
+    if n <= order.Length
+        Strike(0xE8), Focus(order[n])
 }
 
 Swap() {
