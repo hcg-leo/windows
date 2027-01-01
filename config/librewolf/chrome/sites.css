@@ -1701,50 +1701,9 @@
   }
 }
 
-@-moz-document domain("jellyfin.hcg-leo.duckdns.org") {
-  #slides-container {
-    height: 240px !important;
-    border-bottom: 1px solid #3b4252;
-  }
-
-  #indexPage .homeSectionsContainer {
-    margin-top: 200px !important;
-  }
-
-  #slides-container :is(.arrow, .dots-container, .pause-button, .volume-toggle, .video-container, .plot-container, .genre, .detail-button, .favorite-button, .separator-icon, .age-rating, .gradient-overlay, .backdrop-overlay, .community-rating-star) {
+@-moz-document regexp("https://www\\.youtube\\.com/embed/.*jellyfin\\.hcg-leo\\.duckdns\\.org.*") {
+  #player-controls {
     display: none !important;
-  }
-
-  #slides-container .backdrop-container {
-    left: 50% !important;
-    width: 50% !important;
-    mask: none !important;
-  }
-
-  #slides-container .backdrop {
-    border-radius: 0 !important;
-  }
-
-  #slides-container .slide-content {
-    inset: 40px auto 0 60px !important;
-    width: 40% !important;
-    max-height: none !important;
-    justify-content: center !important;
-    gap: 14px !important;
-  }
-
-  #slides-container .logo-container {
-    height: 60px !important;
-    margin: 0 !important;
-  }
-
-  #slides-container .logo {
-    filter: grayscale(1) brightness(1.5) !important;
-  }
-
-  #slides-container .misc-info {
-    gap: 16px !important;
-    color: #7b88a1;
   }
 }
 

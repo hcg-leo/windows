@@ -22,6 +22,7 @@ my setup for windows - thats it.
 │   ├── onenote
 │   ├── powershell
 │   ├── prism
+│   ├── qview
 │   ├── rnote
 │   ├── rtk
 │   ├── ssh

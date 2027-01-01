@@ -236,7 +236,7 @@ function Set-LibreWolf {
     }
     Set-Policy 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' $settings
     Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' NoDefaultBookmarks 0 -Type DWord
-    foreach ($policy in @{ SearchEngines = 'search.json'; '3rdparty' = 'ublock.json' }.GetEnumerator()) {
+    foreach ($policy in @{ SearchEngines = 'search.json'; '3rdparty' = 'ublock.json'; Permissions = 'permissions.json' }.GetEnumerator()) {
         Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Mozilla\LibreWolf' $policy.Key ([string[]][IO.File]::ReadAllLines((Join-Path $config "librewolf\$($policy.Value)"))) -Type MultiString
     }
     $overrides = New-Folder (Join-Path $env:USERPROFILE '.librewolf')

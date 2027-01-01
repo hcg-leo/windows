@@ -1,9 +1,9 @@
 class Launcher {
     static apps := [], pages := [], count := 0, loaded := 0, back := 0, aim := 0, guard := 0, hold := 0, fresh := 0, busy := false, found := [], picked := 1, armed := "", said := "", rows := 6, uses := "HKCU\Software\wm"
     static never := "uninstall|\bhelp\b|manual|release notes|documentation|website|^(wpods|airpods)$", junk := "^(7-zip|click to do|get started|windows (back up|tools))"
-    static width := Px(420), row := Px(30), top := Px(40), quick := "librewolf", pins := ["librewolf", "discord", "terminal", "zed", "obsidian", "file explorer", "settings"]
+    static width := Px(420), row := Px(30), top := Px(40), quick := "librewolf", pins := ["librewolf", "discord", "terminal", "zed", "obsidian", "file explorer", "settings"], called := Map("chromium", "chrome")
     static power := Map("lock", (*) => DllCall("LockWorkStation"), "sleep", (*) => DllCall("powrprof\SetSuspendState", "int", 0, "int", 0, "int", 0),
-        "sign out", (*) => Shutdown(0), "restart", (*) => Shutdown(2), "shut down", (*) => Shutdown(9))
+        "sign out", (*) => Shutdown(0), "restart", (*) => Shutdown(2), "shutdown", (*) => Shutdown(9))
 
     static Start() {
         this.canvas := Canvas(this.width, this.top), this.canvas.edge := Nord.edge
@@ -36,7 +36,7 @@ class Launcher {
             return
         this.count := list.Count + nets.Length, seen := Map(), apps := []
         for item in list {
-            name := StrLower(item.Name)
+            name := StrLower(item.Name), name := this.called.Get(name, name)
             uses := RegRead(this.uses, name, 0)
             if seen.Has(name) || name ~= this.never || !uses && name ~= this.junk
                 continue

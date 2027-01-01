@@ -13,7 +13,7 @@ DllCall("SetThreadDpiAwarenessContext", "ptr", -4, "ptr")
 $#s::SendLevel(1), Send("#+{Right}")
 #Enter::Terminal()
 #+t::Task()
-#HotIf WinActive("ahk_exe librewolf.exe")
+#HotIf WinActive("ahk_exe librewolf.exe") || WinActive("ahk_exe chrome.exe")
 $^w::return
 $^q::Send("^w")
 #HotIf

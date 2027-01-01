@@ -116,6 +116,7 @@ Windows Registry Editor Version 5.00
 
 [HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer]
 "DisableSearchBoxSuggestions"=dword:00000001
+"DisableNotificationCenter"=dword:00000001
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\PolicyManager\current\device\Education]
 "IsEducationEnvironment"=dword:00000001
@@ -261,7 +262,6 @@ Windows Registry Editor Version 5.00
 "AIModeSettings"=dword:00000001
 "BackgroundModeEnabled"=dword:00000000
 "BrowserLabsEnabled"=dword:00000000
-"BrowserSignin"=dword:00000000
 "BookmarkBarEnabled"=dword:00000000
 "DefaultBrowserSettingEnabled"=dword:00000000
 "DefaultNotificationsSetting"=dword:00000002
@@ -274,7 +274,6 @@ Windows Registry Editor Version 5.00
 "MetricsReportingEnabled"=dword:00000000
 "NTPCardsVisible"=dword:00000000
 "NTPCustomBackgroundEnabled"=dword:00000000
-"PasswordManagerEnabled"=dword:00000000
 "PromotionsEnabled"=dword:00000000
 "SearchSuggestEnabled"=dword:00000000
 "ShoppingListEnabled"=dword:00000000
@@ -290,6 +289,20 @@ Windows Registry Editor Version 5.00
 "disableFirstRunPage"=dword:00000001
 "showBlockedCount"=dword:00000000
 "rulesets"="[\"+annoyances-cookies\",\"+annoyances-overlays\",\"+annoyances-widgets\",\"+annoyances-notifications\",\"+annoyances-others\"]"
+
+[HKEY_CURRENT_USER\Software\qView\qView]
+"firstlaunch"="true"
+
+[HKEY_CURRENT_USER\Software\qView\qView\options]
+"bgcolorenabled"="true"
+"bgcolor"="#2e3440"
+"titlebarmode"="1"
+"forcedarkmode"="true"
+"saverecents"="false"
+"quitonlastwindow"="true"
+
+[HKEY_CURRENT_USER\Software\Classes\qView.1\shell\open\command]
+@=hex(2):22,00,25,00,4c,00,4f,00,43,00,41,00,4c,00,41,00,50,00,50,00,44,00,41,00,54,00,41,00,25,00,5c,00,50,00,72,00,6f,00,67,00,72,00,61,00,6d,00,73,00,5c,00,71,00,56,00,69,00,65,00,77,00,5c,00,71,00,56,00,69,00,65,00,77,00,2e,00,65,00,78,00,65,00,22,00,20,00,2d,00,73,00,74,00,79,00,6c,00,65,00,73,00,68,00,65,00,65,00,74,00,20,00,22,00,25,00,41,00,50,00,50,00,44,00,41,00,54,00,41,00,25,00,5c,00,71,00,56,00,69,00,65,00,77,00,5c,00,6e,00,6f,00,72,00,64,00,2e,00,71,00,73,00,73,00,22,00,20,00,22,00,25,00,31,00,22,00,00,00
 
 [HKEY_CURRENT_USER\Software\GSettings\com\github\flxzt\rnote]
 "color-scheme"="force-dark"

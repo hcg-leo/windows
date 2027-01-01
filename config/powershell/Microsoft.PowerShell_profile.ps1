@@ -21,7 +21,7 @@ function prompt {
     $ok = $?
     $code = $global:LASTEXITCODE
     $e = [char]27
-    $path = if ($PWD.ProviderPath -eq $HOME) { '~' } else { Split-Path $PWD.ProviderPath -Leaf }
+    $path = if ($PWD.ProviderPath -eq $HOME) { '~' } else { (Split-Path $PWD.ProviderPath -Leaf).ToLower() }
     $color = if ($ok) { '136;192;208' } else { '191;97;106' }
     "$e[38;2;216;222;233m$path$e[38;2;123;136;161m$(Get-GitState) $e[38;2;${color}m>$e[0m "
     $global:LASTEXITCODE = $code

@@ -19,6 +19,7 @@
   { "name": "chromium", "winget": "Hibbiki.Chromium", "override": "--do-not-launch-chrome", "check": "%LOCALAPPDATA%\\Chromium\\Application\\chrome.exe" },
   { "name": "runtime", "winget": "Microsoft.VCRedist.2015+.x64", "check": "%SystemRoot%\\System32\\vcruntime140_1.dll" },
   { "name": "mpv", "repo": "mpv-player/mpv", "asset": "^mpv-v[\\d.]+-x86_64-pc-windows-msvc\\.zip$", "folder": "mpv", "check": "%LOCALAPPDATA%\\Programs\\mpv\\mpv.exe" },
+  { "name": "qview", "repo": "jurplel/qView", "asset": "-win64\\.exe$", "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER", "check": "%LOCALAPPDATA%\\Programs\\qView\\qView.exe" },
   { "name": "rnote", "repo": "flxzt/rnote", "asset": "-x86_64\\.exe$", "args": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", "check": "%ProgramFiles%\\Rnote\\bin\\rnote.exe" },
   { "name": "prism", "repo": "PrismLauncher/PrismLauncher", "asset": "^PrismLauncher-Windows-MSVC-Setup-[\\d.]+\\.exe$", "args": "/S", "check": "%LOCALAPPDATA%\\Programs\\PrismLauncher\\prismlauncher.exe" },
   { "name": "7zip", "repo": "ip7z/7zip", "asset": "-x64\\.msi$", "check": "%ProgramFiles%\\7-Zip\\7z.exe" },

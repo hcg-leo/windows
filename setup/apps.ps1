@@ -289,18 +289,26 @@ function Set-Opener($id, $exe, $types) {
     }
 }
 
+function Set-CameraPreview($dll) {
+    $latin = [Text.Encoding]::GetEncoding(28591)
+    $text = $latin.GetString([IO.File]::ReadAllBytes($dll))
+    $tail = $latin.GetString([byte[]](0x75, 0x2e, 0x48, 0x8d, 0x54, 0x24, 0x20))
+    $head = $latin.GetString([byte[]](0x83, 0x7f, 0x18))
+    $raw, $camera = ($head + [char]0 + $tail), ($head + [char]255 + $tail)
+    if ($text.Contains($camera)) { return }
+    if (($text.Length - $text.Replace($raw, '').Length) -ne $raw.Length) { throw 'qview changed, its raw photos will look pink' }
+    [IO.File]::WriteAllBytes($dll, $latin.GetBytes($text.Replace($raw, $camera)))
+}
 function Complete-App($name) {
     if ($name -eq 'mpv') {
         $mpv = Join-Path $programs 'mpv\mpv.exe'
-        $view = 'HKCU:\Software\Classes\mpv.image\shell\open\command'
-        if (-not (Test-Path $view)) {
-            Run $mpv @('--register') -log 'mpv'
-            [void](New-Item $view -Force)
-        }
+        if (-not (Test-Path 'HKCU:\Software\Classes\io.mpv.file\shell\open\command')) { Run $mpv @('--register') -log 'mpv' }
         New-Shortcut (Join-Path $menu 'mpv.lnk') $mpv '--player-operation-mode=pseudo-gui'
-        Set-ItemProperty $view '(default)' "`"$mpv`" --profile=image `"%1`""
-        Set-Opener 'mpv.image' 'mpv.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff'
         Set-Opener 'io.mpv.file' 'mpv.exe' 'mp4', 'mkv', 'webm', 'mov', 'avi', 'm4v', 'wmv', 'mpg', 'mpeg', 'mp3', 'flac', 'm4a', 'aac', 'ogg', 'opus', 'wav', 'wma'
+    } elseif ($name -eq 'qview') {
+        Set-CameraPreview (Join-Path $programs 'qView\imageformats\kimg_raw.dll')
+        New-Shortcut (Join-Path $menu 'qView.lnk') (Join-Path $programs 'qView\qView.exe') "-stylesheet `"$env:APPDATA\qView\nord.qss`""
+        Set-Opener 'qView.1' 'qView.exe' 'png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff', 'heic', 'heif', 'jxl', 'nef', 'nrw', 'dng', 'cr2', 'cr3', 'arw', 'raf', 'orf', 'rw2'
     } elseif ($name -eq 'librewolf') {
         $link = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\LibreWolf\LibreWolf.lnk'
         $to = Join-Path $menu 'LibreWolf.lnk'

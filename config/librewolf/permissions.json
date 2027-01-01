@@ -1,0 +1,10 @@
+{
+  "Autoplay": {
+    "Allow": ["https://jellyfin.hcg-leo.duckdns.org"]
+  },
+  "Notifications": {
+    "Block": ["https://mail.proton.me", "https://web.whatsapp.com"],
+    "BlockNewRequests": true,
+    "Locked": true
+  }
+}

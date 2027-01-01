@@ -24,12 +24,20 @@
       "enabled": false,
       "settings": {}
     },
+    "CharacterCounter": {
+      "enabled": false,
+      "settings": {}
+    },
     "ClearURLs": {
       "enabled": true,
       "settings": {}
     },
     "CompressToFit": {
       "enabled": true,
+      "settings": {}
+    },
+    "CopyFileContents": {
+      "enabled": false,
       "settings": {}
     },
     "Dock": {
@@ -40,7 +48,15 @@
       "enabled": true,
       "settings": {}
     },
+    "FriendsSince": {
+      "enabled": false,
+      "settings": {}
+    },
     "GameActivityToggle": {
+      "enabled": true,
+      "settings": {}
+    },
+    "ImageFilename": {
       "enabled": false,
       "settings": {}
     },
@@ -72,6 +88,10 @@
       "enabled": true,
       "settings": {}
     },
+    "OpenInApp": {
+      "enabled": false,
+      "settings": {}
+    },
     "PlatformIndicators": {
       "enabled": false,
       "settings": {}
@@ -80,11 +100,27 @@
       "enabled": true,
       "settings": {}
     },
+    "RelationshipNotifier": {
+      "enabled": false,
+      "settings": {}
+    },
+    "ReplyTimestamp": {
+      "enabled": false,
+      "settings": {}
+    },
     "ReverseImageSearch": {
       "enabled": false,
       "settings": {}
     },
     "SendTimestamps": {
+      "enabled": false,
+      "settings": {}
+    },
+    "ServerDetails": {
+      "enabled": false,
+      "settings": {}
+    },
+    "ServerListIndicators": {
       "enabled": false,
       "settings": {}
     },
@@ -96,11 +132,19 @@
       "enabled": false,
       "settings": {}
     },
+    "ShowTimeoutDuration": {
+      "enabled": false,
+      "settings": {}
+    },
     "SilentMessageToggle": {
       "enabled": false,
       "settings": {}
     },
     "SpotifyControls": {
+      "enabled": false,
+      "settings": {}
+    },
+    "StaffTag": {
       "enabled": false,
       "settings": {}
     },
@@ -112,8 +156,20 @@
       "enabled": false,
       "settings": {}
     },
+    "TypingTweaks": {
+      "enabled": false,
+      "settings": {}
+    },
     "Unindent": {
       "enabled": true,
+      "settings": {}
+    },
+    "ViewProfilePicture": {
+      "enabled": false,
+      "settings": {}
+    },
+    "VoiceChatDoubleClick": {
+      "enabled": false,
       "settings": {}
     },
     "VoiceMessages": {

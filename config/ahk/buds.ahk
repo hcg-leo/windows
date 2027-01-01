@@ -116,8 +116,8 @@ class Buds {
     }
 
     static Item() {
-        item := Cell("", Nord.soft, (*) => this.linked ? this.Toggle() : this.Connect()), lit := this.lid, item.back := lit ? Nord.frost : "", item.other := (*) => this.linked && this.Do("connection.on")
-        live := this.linked || this.lid && this.told, item.parts := []
+        live := this.linked || this.lid && this.told, item := Cell("", live ? Nord.soft : Nord.faint, (*) => this.linked ? this.Toggle() : this.Connect()), item.other := (*) => this.linked && this.Do("connection.on")
+        item.parts := []
         if this.trying
             item.parts.Push(["  connecting", Nord.frost])
         for part in [["  l ", 4], ["  r ", 2], ["  c ", 8]]
@@ -126,11 +126,8 @@ class Buds {
         if !item.parts.Length
             item.parts.Push(["  l -  r -  c -", Nord.faint])
         item.parts[1][1] := LTrim(item.parts[1][1]), item.text := ""
-        for part in item.parts {
+        for part in item.parts
             item.text .= part[1]
-            if lit
-                part[2] := part[1] ~= "\d" ? Nord.bg : Nord.edge
-        }
         return item
     }
 

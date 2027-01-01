@@ -46,6 +46,10 @@
           "||cdn.discordapp.com/detectables/",
           "||cdn.discordapp.com/changelogs/",
 
+          "||static.whatsapp.net/rsrc.php/*.mp3$domain=web.whatsapp.com",
+          "||static.whatsapp.net/rsrc.php/*.ogg$domain=web.whatsapp.com",
+          "||static.whatsapp.net/rsrc.php/*.m4a$domain=web.whatsapp.com",
+
           "||reddit.com/svc/events/",
 
           "||github.com/*/graphs/participation",
@@ -62,8 +66,6 @@
           "||apple.com/wss/fonts/$domain=icloud.com",
           "||icloud.com/fonts/$font",
 
-          "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, mediabar.config, '{\"__v\":1,\"layout\":\"classic\",\"enableTrailers\":false,\"slideAnimationEnabled\":false,\"fadeTransitionDuration\":0,\"maxItems\":12,\"maxDots\":1,\"shuffleInterval\":30000}')",
-          "||youtube.com^$domain=jellyfin.hcg-leo.duckdns.org",
           "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, enableautobitratebitrate-Video-false, false)",
           "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, enableautobitratebitrate-Audio-false, false)",
           "jellyfin.hcg-leo.duckdns.org##+js(trusted-set-local-storage-item, maxbitrate-Video-false, 200000000)",
