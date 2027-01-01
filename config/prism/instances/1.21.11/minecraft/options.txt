@@ -3,7 +3,7 @@ ao:false
 biomeBlendRadius:0
 chunkSectionFadeInTime:0.75
 cutoutLeaves:false
-enableVsync:false
+enableVsync:true
 entityDistanceScaling:1.0
 entityShadows:false
 forceUnicodeFont:false
@@ -63,8 +63,10 @@ damageTiltStrength:0.10211267605633803
 highContrast:false
 highContrastBlockOutline:false
 narratorHotkey:false
-resourcePacks:["vanilla","black_icons","elytratrails:arrowtrails","file/shield.zip","file/uhc.zip","file/nord","file/crystal.zip"]
-incompatibleResourcePacks:["file/uhc.zip","file/crystal.zip"]
+resourcePacks:["oneconfig_sounds","vanilla","black_icons","elytratrails:arrowtrails","file/shield.zip","file/uhc.zip","file/small_totem_pop.zip","file/nord"]
+oneconfig_legacy_resourcePacks:["vanilla","black_icons","elytratrails:arrowtrails","file/shield.zip","file/uhc.zip","file/nord","file/crystal.zip"]
+incompatibleResourcePacks:["file/uhc.zip","file/small_totem_pop.zip"]
+oneconfig_legacy_incompatibleResourcePacks:["file/uhc.zip","file/crystal.zip"]
 lang:en_gb
 chatVisibility:0
 chatOpacity:1.0
@@ -171,7 +173,7 @@ key_flashback.keybind.create_marker_4:key.keyboard.unknown
 key_justzoom.keybinds.keybind.zoom:key.keyboard.v
 key_justzoom.keybinds.keybind.zoom_in:key.mouse.9
 key_justzoom.keybinds.keybind.zoom_out:key.mouse.10
-key_justzoom.keybinds.keybind.open_options:key.keyboard.b
+key_justzoom.keybinds.keybind.open_options:key.keyboard.unknown
 key_Toggle SelfState:key.keyboard.unknown
 key_armorhud.keybind.toggle:key.keyboard.unknown
 key_key.chrissi-night-vision.toggle:key.keyboard.right.shift
@@ -200,6 +202,7 @@ key_key.voice_chat_settings:key.keyboard.unknown
 key_key.voice_chat_group:key.keyboard.unknown
 key_key.voice_chat_toggle_recording:key.keyboard.unknown
 key_key.voice_chat_adjust_volumes:key.keyboard.unknown
+key_key.polycompose.toggle_profiler:key.keyboard.unknown
 soundCategory_master:1.0
 soundCategory_music:0.1
 soundCategory_record:1.0

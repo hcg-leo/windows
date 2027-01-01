@@ -14,8 +14,10 @@ for hwnd in WinGetList()
     if DllCall("IsWindowVisible", "ptr", hwnd)
         Square(hwnd), Bare(hwnd)
 DetectHiddenWindows false
+HotIfWinNotActive("ahk_exe javaw.exe")
 Loop 9
     Hotkey("!" A_Index, ObjBindMethod(Bar, "Jump", A_Index))
+HotIf()
 DllCall("SetWinEventHook", "uint", 3, "uint", 6, "ptr", 0, "ptr", CallbackCreate(Front, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
 DllCall("SetWinEventHook", "uint", 0xB, "uint", 0xB, "ptr", 0, "ptr", CallbackCreate(Dropped, "F"), "uint", 0, "uint", 0, "uint", 2, "ptr")
 

@@ -31,7 +31,7 @@ Loop 10 {
     Hotkey("#" Mod(A_Index, 10), Desktop.Bind(A_Index, 9))
     Hotkey("#+" Mod(A_Index, 10), Desktop.Bind(A_Index, 10))
 }
-HotIf((*) => !Interface())
+HotIf((*) => !Interface() && !WinActive("ahk_exe javaw.exe"))
 Loop 9
     Hotkey("!" A_Index, Jump.Bind(A_Index))
 HotIf()
